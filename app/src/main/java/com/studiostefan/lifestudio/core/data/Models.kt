@@ -16,10 +16,25 @@ data class CategoryEntity(@PrimaryKey val id:String,val familyId:String,val name
 data class CategoryValueEntity(@PrimaryKey val id:String,val categoryId:String,val emoji:String,val meaning:String,val priority:Int,val systemCode:String?=null,val seedKey:String?=null,@ColumnInfo(defaultValue="1") val isEnabled:Boolean=true)
 @Entity(tableName="category_recents",foreignKeys=[ForeignKey(entity=CategoryEntity::class,parentColumns=["id"],childColumns=["categoryId"],onDelete=ForeignKey.CASCADE)],indices=[Index("lastUsedAt")])
 data class CategoryRecentEntity(@PrimaryKey val categoryId:String,val lastUsedAt:Long)
+data class RecurrenceRef(val seriesId:String,val ordinal:Long,val customized:Boolean,val frequency:String,val interval:Int,val untilDate:String?,val anchorDate:String,val firstOrdinal:Long,val isSeries:Boolean=false)
+
 @Entity(tableName="events",indices=[Index("startDate"),Index("endDate"),Index("valueId")],foreignKeys=[ForeignKey(entity=CategoryValueEntity::class,parentColumns=["id"],childColumns=["valueId"],onDelete=ForeignKey.RESTRICT)])
 data class EventEntity(@PrimaryKey val id:String,val valueId:String,val title:String,val startDate:String,val endDate:String,val startTime:String?=null,val endTime:String?=null,val description:String="",val taskState:String?=null,val source:String="PERSONAL",val numericValue:String?=null,val numericUnit:String?=null,val createdAt:String=Instant.now().toString(),val updatedAt:String=Instant.now().toString(),val measurementType:String?=null,val durationMinutes:Int?=null){
+ @field:Ignore var recurrence:RecurrenceRef?=null
  init { require(durationMinutes == null || durationMinutes >= 0); require(durationMinutes == null || numericValue == null); require(measurementType != "DURATION" || numericValue == null) }
 }
+@Entity(tableName="recurrence_rules",foreignKeys=[ForeignKey(entity=EventEntity::class,parentColumns=["id"],childColumns=["seriesEventId"],onDelete=ForeignKey.CASCADE)])
+data class RecurrenceRuleEntity(@PrimaryKey val seriesEventId:String,val frequency:String,val interval:Int,val untilDate:String?=null,val anchorDate:String,val firstOrdinal:Long=0)
+
+@Entity(tableName="occurrence_exceptions",primaryKeys=["seriesEventId","occurrenceOrdinal"],foreignKeys=[ForeignKey(entity=RecurrenceRuleEntity::class,parentColumns=["seriesEventId"],childColumns=["seriesEventId"],onDelete=ForeignKey.CASCADE)],indices=[Index("seriesEventId")])
+data class OccurrenceExceptionEntity(
+ val seriesEventId:String,val occurrenceOrdinal:Long,val kind:String,val overrideMask:Int=0,
+ val valueId:String?=null,val title:String?=null,val startDate:String?=null,val endDate:String?=null,
+ val startTime:String?=null,val endTime:String?=null,val description:String?=null,val taskState:String?=null,
+ val numericValue:String?=null,val numericUnit:String?=null,val measurementType:String?=null,val durationMinutes:Int?=null,
+ val updatedAt:String=Instant.now().toString()
+)
+
 @Entity(tableName="daily_notes") data class DailyNoteEntity(@PrimaryKey val date:String,val markdown:String)
 
 @Dao interface CalendarDao {
@@ -55,11 +70,21 @@ data class EventEntity(@PrimaryKey val id:String,val valueId:String,val title:St
  @Query("SELECT COUNT(*) FROM categories WHERE familyId=:familyId AND normalizedName=:normalized") suspend fun categoryNameCount(familyId:String,normalized:String):Int
  @Query("SELECT * FROM category_values WHERE id=:id LIMIT 1") suspend fun value(id:String):CategoryValueEntity?
  @Query("SELECT * FROM events") suspend fun allEvents():List<EventEntity>
+ @Query("SELECT * FROM events") fun observeAllEvents():Flow<List<EventEntity>>
+ @Query("SELECT * FROM recurrence_rules") fun observeRecurrenceRules():Flow<List<RecurrenceRuleEntity>>
+ @Query("SELECT * FROM occurrence_exceptions") fun observeOccurrenceExceptions():Flow<List<OccurrenceExceptionEntity>>
+ @Query("SELECT * FROM occurrence_exceptions WHERE seriesEventId=:seriesId") suspend fun exceptionsForSeries(seriesId:String):List<OccurrenceExceptionEntity>
+ @Query("SELECT * FROM recurrence_rules WHERE seriesEventId=:seriesId LIMIT 1") suspend fun recurrenceRule(seriesId:String):RecurrenceRuleEntity?
+ @Upsert suspend fun upsertRecurrenceRule(value:RecurrenceRuleEntity)
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun upsertOccurrenceException(value:OccurrenceExceptionEntity)
+ @Query("DELETE FROM occurrence_exceptions WHERE seriesEventId=:seriesId AND occurrenceOrdinal=:ordinal") suspend fun deleteOccurrenceException(seriesId:String,ordinal:Long)
+ @Query("DELETE FROM occurrence_exceptions WHERE seriesEventId=:seriesId AND occurrenceOrdinal>=:ordinal") suspend fun deleteExceptionsFrom(seriesId:String,ordinal:Long)
+ @Query("DELETE FROM occurrence_exceptions WHERE seriesEventId=:seriesId") suspend fun deleteExceptionsForSeries(seriesId:String)
  @Query("DELETE FROM category_families WHERE id=:id") suspend fun deleteFamily(id:String)
  @Transaction suspend fun insertCategoryWithValue(c:CategoryEntity,v:CategoryValueEntity){require(insertCategory(c)!=-1L){"Une catégorie de ce nom existe déjà dans cette famille."};require(insertValue(v)!=-1L){"La valeur de catégorie existe déjà."}}
 }
 
-@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,DailyNoteEntity::class],version=3,exportSchema=true)
+@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class],version=4,exportSchema=true)
 abstract class AppDatabase:RoomDatabase(){
  abstract fun calendarDao():CalendarDao
  companion object {
@@ -91,19 +116,121 @@ abstract class AppDatabase:RoomDatabase(){
    db.execSQL("ALTER TABLE events ADD COLUMN measurementType TEXT")
    db.execSQL("ALTER TABLE events ADD COLUMN durationMinutes INTEGER")
   }}
-  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3).build()
+  val MIGRATION_3_4=object:Migration(3,4){override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+   db.execSQL("CREATE TABLE IF NOT EXISTS recurrence_rules (seriesEventId TEXT NOT NULL PRIMARY KEY,frequency TEXT NOT NULL,`interval` INTEGER NOT NULL,untilDate TEXT,anchorDate TEXT NOT NULL,firstOrdinal INTEGER NOT NULL,FOREIGN KEY(seriesEventId) REFERENCES events(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+   db.execSQL("CREATE TABLE IF NOT EXISTS occurrence_exceptions (seriesEventId TEXT NOT NULL,occurrenceOrdinal INTEGER NOT NULL,kind TEXT NOT NULL,overrideMask INTEGER NOT NULL, valueId TEXT,title TEXT,startDate TEXT,endDate TEXT,startTime TEXT,endTime TEXT,description TEXT,taskState TEXT,numericValue TEXT,numericUnit TEXT,measurementType TEXT,durationMinutes INTEGER,updatedAt TEXT NOT NULL,PRIMARY KEY(seriesEventId,occurrenceOrdinal),FOREIGN KEY(seriesEventId) REFERENCES recurrence_rules(seriesEventId) ON UPDATE NO ACTION ON DELETE CASCADE)")
+   db.execSQL("CREATE INDEX IF NOT EXISTS index_occurrence_exceptions_seriesEventId ON occurrence_exceptions(seriesEventId)")
+  }}
+  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4).build()
  }
 }
 class CalendarRepository(private val db:AppDatabase,private val assets:AssetManager?=null){
  private val dao get()=db.calendarDao()
  suspend fun seedCatalog():List<CatalogConflict>{ val manager=requireNotNull(assets){"AssetManager requis pour initialiser le référentiel."}; return CatalogSeeder.seed(db,manager) }
- fun eventsOn(date:LocalDate)=dao.eventsOn(date.toString())
- fun eventsBetween(start:LocalDate,end:LocalDate)=dao.eventsBetween(start.toString(),end.toString())
+ fun eventsOn(date:LocalDate)=eventsBetween(date,date)
+ fun eventsBetween(start:LocalDate,end:LocalDate)=kotlinx.coroutines.flow.combine(dao.observeAllEvents(),dao.observeRecurrenceRules(),dao.observeOccurrenceExceptions()){events,rules,exceptions->RecurringEventProjector.project(events,rules,exceptions,start,end)}
  fun categories()=dao.categories();fun values()=dao.values();fun families()=dao.families();fun recents()=dao.recents();fun notes()=dao.allNotes()
  suspend fun hasNote(date:LocalDate)=dao.hasNote(date.toString())
- suspend fun setTaskState(id:String,state:String?)=dao.setTaskState(id,state)
- suspend fun saveEvent(e:EventEntity,creating:Boolean){if(creating)dao.insertEvent(e)else require(dao.updateEvent(e)==1){"Événement introuvable pour la modification."};dao.value(e.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}}
+ suspend fun setTaskState(event:EventEntity,state:String?){
+  val ref=event.recurrence
+  if(ref==null)dao.setTaskState(event.id,state) else db.withTransaction{
+   val old=dao.exceptionsForSeries(ref.seriesId).firstOrNull{it.occurrenceOrdinal==ref.ordinal}
+   val mask=(old?.overrideMask?:0) or OccurrenceOverride.TASK_STATE
+   dao.upsertOccurrenceException(OccurrenceExceptionEntity(ref.seriesId,ref.ordinal,"OVERRIDE",mask,old?.valueId,old?.title,old?.startDate,old?.endDate,old?.startTime,old?.endTime,old?.description,state,old?.numericValue,old?.numericUnit,old?.measurementType,old?.durationMinutes))
+  }
+ }
+ suspend fun saveEvent(e:EventEntity,creating:Boolean){db.withTransaction{if(creating)dao.insertEvent(e)else require(dao.updateEvent(e)==1){"Événement introuvable pour la modification."};dao.value(e.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}}}
+ suspend fun saveSeries(e:EventEntity,rule:RecurrenceRuleEntity,creating:Boolean){db.withTransaction{if(creating)dao.insertEvent(e)else require(dao.updateEvent(e)==1){"Série introuvable pour la modification."};dao.upsertRecurrenceRule(rule);dao.value(e.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}}}
+ suspend fun recurrenceRule(seriesId:String)=dao.recurrenceRule(seriesId)
+ suspend fun saveOccurrence(event:EventEntity,seriesId:String,ordinal:Long){db.withTransaction{val template=requireNotNull(dao.event(seriesId));val rule=requireNotNull(dao.recurrenceRule(seriesId));val base=RecurringEventProjector.baseOccurrence(template,rule,ordinal);var mask=0
+   if(event.valueId!=base.valueId)mask=mask or OccurrenceOverride.VALUE_ID
+   if(event.title!=base.title)mask=mask or OccurrenceOverride.TITLE
+   if(event.startDate!=base.startDate)mask=mask or OccurrenceOverride.START_DATE
+   if(event.endDate!=base.endDate)mask=mask or OccurrenceOverride.END_DATE
+   if(event.startTime!=base.startTime)mask=mask or OccurrenceOverride.START_TIME
+   if(event.endTime!=base.endTime)mask=mask or OccurrenceOverride.END_TIME
+   if(event.description!=base.description)mask=mask or OccurrenceOverride.DESCRIPTION
+   if(event.taskState!=base.taskState)mask=mask or OccurrenceOverride.TASK_STATE
+   if(event.numericValue!=base.numericValue)mask=mask or OccurrenceOverride.NUMERIC_VALUE
+   if(event.numericUnit!=base.numericUnit)mask=mask or OccurrenceOverride.NUMERIC_UNIT
+   if(event.measurementType!=base.measurementType)mask=mask or OccurrenceOverride.MEASUREMENT_TYPE
+   if(event.durationMinutes!=base.durationMinutes)mask=mask or OccurrenceOverride.DURATION_MINUTES
+   if(mask==0)dao.deleteOccurrenceException(seriesId,ordinal) else dao.upsertOccurrenceException(OccurrenceExceptionEntity(seriesId,ordinal,"OVERRIDE",mask,event.valueId,event.title,event.startDate,event.endDate,event.startTime,event.endTime,event.description,event.taskState,event.numericValue,event.numericUnit,event.measurementType,event.durationMinutes))
+   dao.value(event.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}
+  }}
  suspend fun deleteEvent(id:String){dao.event(id)?.let{dao.deleteEvent(it)}}
+ suspend fun deleteOccurrence(seriesId:String,ordinal:Long){db.withTransaction{dao.upsertOccurrenceException(OccurrenceExceptionEntity(seriesId,ordinal,"CANCELLED"))}}
+ suspend fun deleteSeriesFrom(seriesId:String,ordinal:Long){db.withTransaction{val rule=requireNotNull(dao.recurrenceRule(seriesId));val definition=com.studiostefan.lifestudio.domain.recurrence.RecurrenceDefinition(LocalDate.parse(rule.anchorDate),com.studiostefan.lifestudio.domain.recurrence.RecurrenceFrequency.valueOf(rule.frequency),rule.interval,rule.untilDate?.let(LocalDate::parse),rule.firstOrdinal);require(ordinal>=rule.firstOrdinal);if(ordinal==rule.firstOrdinal){dao.event(seriesId)?.let{dao.deleteEvent(it)}}else{dao.upsertRecurrenceRule(rule.copy(untilDate=definition.dateAt(ordinal-1).toString()));dao.deleteExceptionsFrom(seriesId,ordinal)}}}
+ suspend fun deleteSeries(seriesId:String){deleteEvent(seriesId)} suspend fun editSeriesFromOccurrence(event:EventEntity,seriesId:String,ordinal:Long,scope:com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope,frequency:String,interval:Int,untilDate:String?,changedFields:Int=Int.MAX_VALUE){
+  db.withTransaction {
+   val root=requireNotNull(dao.event(seriesId)){"La série d’origine est introuvable."}
+   val oldRule=requireNotNull(dao.recurrenceRule(seriesId)){"La règle de récurrence est introuvable."}
+   val oldDefinition=com.studiostefan.lifestudio.domain.recurrence.RecurrenceDefinition(LocalDate.parse(oldRule.anchorDate),com.studiostefan.lifestudio.domain.recurrence.RecurrenceFrequency.valueOf(oldRule.frequency),oldRule.interval,oldRule.untilDate?.let(LocalDate::parse),oldRule.firstOrdinal)
+   require(ordinal>=oldRule.firstOrdinal){"L’occurrence n’appartient plus à la série active."}
+   val selectedBase=RecurringEventProjector.baseOccurrence(root,oldRule,ordinal)
+   val duration=java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(event.startDate),LocalDate.parse(event.endDate)).coerceAtLeast(0)
+   val ruleChanged=frequency!=oldRule.frequency || interval!=oldRule.interval || untilDate!=oldRule.untilDate
+   val dateChanged=event.startDate!=selectedBase.startDate
+   val reanchor=ruleChanged || dateChanged
+   val requestedFrequency=com.studiostefan.lifestudio.domain.recurrence.RecurrenceFrequency.valueOf(frequency)
+   require(interval>0){"L’intervalle doit être supérieur à zéro."}
+   when(scope){
+    com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_OCCURRENCE -> saveOccurrenceInTransaction(event,seriesId,ordinal,changedFields)
+    com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.ENTIRE_SERIES -> {
+     val anchor=if(dateChanged)LocalDate.parse(oldRule.anchorDate).plusDays(java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(selectedBase.startDate),LocalDate.parse(event.startDate))) else LocalDate.parse(oldRule.anchorDate)
+     val first=oldRule.firstOrdinal
+     val newRule=RecurrenceRuleEntity(seriesId,requestedFrequency.name,interval,untilDate,anchor.toString(),first)
+     val newDefinition=com.studiostefan.lifestudio.domain.recurrence.RecurrenceDefinition(anchor,requestedFrequency,interval,untilDate?.let(LocalDate::parse),first)
+     dao.exceptionsForSeries(seriesId).forEach{exception->require(untilDate==null || !newDefinition.dateAt(exception.occurrenceOrdinal).isAfter(LocalDate.parse(untilDate))){"La nouvelle fin de série rendrait invisible une exception. Prolonge la série ou traite ces exceptions avant de continuer."}}
+     val newStart=if(reanchor)anchor else LocalDate.parse(root.startDate)
+     val updated=root.copy(valueId=event.valueId,title=event.title,startDate=newStart.toString(),endDate=newStart.plusDays(duration).toString(),startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState?.let{"TODO"},numericValue=event.numericValue,numericUnit=event.numericUnit,measurementType=event.measurementType,durationMinutes=event.durationMinutes,updatedAt=Instant.now().toString())
+     dao.updateEvent(updated);dao.upsertRecurrenceRule(newRule);dao.value(event.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}
+    }
+    com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_AND_FOLLOWING -> {
+     val newId=java.util.UUID.randomUUID().toString()
+     val newAnchor=if(reanchor)LocalDate.parse(event.startDate) else LocalDate.parse(oldRule.anchorDate)
+     val newFirst=if(reanchor)0L else ordinal
+     val newStart=if(reanchor)newAnchor else oldDefinition.dateAt(ordinal)
+     val newRule=RecurrenceRuleEntity(newId,requestedFrequency.name,interval,untilDate,newAnchor.toString(),newFirst)
+     val newDefinition=com.studiostefan.lifestudio.domain.recurrence.RecurrenceDefinition(newAnchor,requestedFrequency,interval,untilDate?.let(LocalDate::parse),newFirst)
+     val oldExceptions=dao.exceptionsForSeries(seriesId).filter{it.occurrenceOrdinal>=ordinal}
+     oldExceptions.forEach{exception->require(untilDate==null || !newDefinition.dateAt(exception.occurrenceOrdinal).isAfter(LocalDate.parse(untilDate))){"La nouvelle fin rendrait invisible une exception future. Prolonge la série ou traite ces exceptions avant de continuer."}}
+     val newRoot=event.copy(id=newId,startDate=newStart.toString(),endDate=newStart.plusDays(duration).toString(),taskState=event.taskState?.let{"TODO"},createdAt=Instant.now().toString(),updatedAt=Instant.now().toString())
+     dao.insertEvent(newRoot);dao.upsertRecurrenceRule(newRule)
+     oldExceptions.forEach{exception -> val nextOrdinal=if(reanchor)exception.occurrenceOrdinal-ordinal else exception.occurrenceOrdinal;dao.upsertOccurrenceException(exception.copy(seriesEventId=newId,occurrenceOrdinal=nextOrdinal))}
+     if(ordinal==oldRule.firstOrdinal)dao.deleteEvent(root) else dao.upsertRecurrenceRule(oldRule.copy(untilDate=oldDefinition.dateAt(ordinal-1).toString()))
+     dao.deleteExceptionsFrom(seriesId,ordinal)
+     dao.value(event.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}
+    }
+   }
+  }
+ }
+ private suspend fun saveOccurrenceInTransaction(event:EventEntity,seriesId:String,ordinal:Long,changedFields:Int){
+  val template=requireNotNull(dao.event(seriesId));val rule=requireNotNull(dao.recurrenceRule(seriesId));val base=RecurringEventProjector.baseOccurrence(template,rule,ordinal)
+  val previous=dao.exceptionsForSeries(seriesId).firstOrNull{it.occurrenceOrdinal==ordinal}
+  val previousMask=previous?.overrideMask?:0
+  var mask=previousMask
+  @Suppress("UNCHECKED_CAST")
+  fun <T> merge(bit:Int,newValue:T,baseValue:T,previousValue:T?):T {
+   if(changedFields and bit==0){if(previousMask and bit!=0)return previousValue as T;return baseValue}
+   if(newValue!=baseValue){mask=mask or bit;return newValue}
+   mask=mask and bit.inv();return baseValue
+  }
+  val valueId=merge(OccurrenceOverride.VALUE_ID,event.valueId,base.valueId,previous?.valueId)
+  val title=merge(OccurrenceOverride.TITLE,event.title,base.title,previous?.title)
+  val startDate=merge(OccurrenceOverride.START_DATE,event.startDate,base.startDate,previous?.startDate)
+  val endDate=merge(OccurrenceOverride.END_DATE,event.endDate,base.endDate,previous?.endDate)
+  val startTime=merge(OccurrenceOverride.START_TIME,event.startTime,base.startTime,previous?.startTime)
+  val endTime=merge(OccurrenceOverride.END_TIME,event.endTime,base.endTime,previous?.endTime)
+  val description=merge(OccurrenceOverride.DESCRIPTION,event.description,base.description,previous?.description)
+  val taskState=merge(OccurrenceOverride.TASK_STATE,event.taskState,base.taskState,previous?.taskState)
+  val numericValue=merge(OccurrenceOverride.NUMERIC_VALUE,event.numericValue,base.numericValue,previous?.numericValue)
+  val numericUnit=merge(OccurrenceOverride.NUMERIC_UNIT,event.numericUnit,base.numericUnit,previous?.numericUnit)
+  val measurementType=merge(OccurrenceOverride.MEASUREMENT_TYPE,event.measurementType,base.measurementType,previous?.measurementType)
+  val durationMinutes=merge(OccurrenceOverride.DURATION_MINUTES,event.durationMinutes,base.durationMinutes,previous?.durationMinutes)
+  if(mask==0)dao.deleteOccurrenceException(seriesId,ordinal) else dao.upsertOccurrenceException(OccurrenceExceptionEntity(seriesId,ordinal,"OVERRIDE",mask,valueId,title,startDate,endDate,startTime,endTime,description,taskState,numericValue,numericUnit,measurementType,durationMinutes))
+  dao.value(valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}
+ }
  suspend fun event(id:String)=dao.event(id)
  suspend fun createCategory(c:CategoryEntity,v:CategoryValueEntity){require(dao.categoryNameCount(c.familyId,c.normalizedName)==0){"Une catégorie de ce nom existe déjà dans cette famille."};dao.insertCategoryWithValue(c,v)}
 }

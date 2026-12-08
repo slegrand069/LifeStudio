@@ -41,3 +41,15 @@ Corrections codées : sélecteur sobre sans cards individuelles, familles repli�
 **Résolution :** le premier lancement de recette sur Xiaomi avait révélé une collision entre la catégorie personnelle « Anniversaire » et le catalogue ; le seed ignore uniquement l’entrée en conflit, conserve la catégorie et ses relations et poursuit l’initialisation. Le correctif et les évolutions LIFE02A.1 ont ensuite été validés par Stefan dans la recette Xiaomi définitive du 8 décembre 2026.
 
 **Vérifications LIFE02A.2 et clôture :** saisie numérique Heures/Minutes, grille catégorie à cinq colonnes à 360/393 dp et six à partir de 432 dp, libellés courts d’affichage sans changement des libellés stockés, capacité mensuelle de six ou neuf emojis selon la hauteur mesurée. Aucun changement de schéma Room n’a été nécessaire pour les durées. Tests JVM finaux réussis (27/27), tests instrumentés finaux réussis (14/14) sur Pixel_8_Pro (Android 17), compilation et APK debug réussis. La suite instrumentée a aussi été exécutée par erreur sur le Xiaomi lors d’un lancement Gradle multi-appareils ; cet incident est suivi dans TECH-TEST01. Stefan a ensuite confirmé que les données de développement n’étaient pas importantes et a validé la recette Xiaomi finale à 100 %.
+
+## LIFE02B — Récurrences manuelles, occurrences et exceptions
+
+**Statut : clôturé le 8 décembre 2026.** Stefan a validé à 100 % la recette fonctionnelle et graphique sur Xiaomi ; les 22 points de recette, dont l’avertissement non bloquant sur les chevauchements, sont validés. Gepetto approuve la clôture définitive de LIFE02B et de l’ensemble du lot LIFE02. LIFE02B ne modifie pas les fonctionnalités LIFE01/LIFE02A validées. Les choix d’identification, de persistance, de scission et de conservation des exceptions sont consignés dans `LifeStudio_LIFE02B_Decisions_Techniques.md`.
+
+Le schéma Room est passé de v3 à v4 par migration additive. Les événements existants sont conservés ; les nouvelles tables de règles et d’exceptions sont exportées dans `app/schemas/com.studiostefan.lifestudio.core.data.AppDatabase/4.json`.
+
+**Vérifications techniques réalisées avant la recette Xiaomi :** 39 tests JVM réussis ; 16 tests instrumentés réussis sur l’émulateur `emulator-5554` après vérification des appareils ADB (aucun appareil Xiaomi n’était connecté) ; compilations `assembleDebug` et `assembleDebugAndroidTest` réussies. Aucun test supplémentaire n’a été lancé sur le Xiaomi pendant la clôture. L’APK debug est dans `app/build/outputs/apk/debug/app-debug.apk`.
+
+**Évolution non bloquante à arbitrer :** permettre de retirer la récurrence d’une série existante depuis son formulaire. Le comportement métier (devenir des occurrences passées, futures et exceptions individualisées) doit être défini avant implémentation. Ce point n’affecte pas la clôture LIFE02 et n’ouvre pas LIFE03.
+
+LIFE02 est clôturé. Aucun travail LIFE03 n’est commencé.

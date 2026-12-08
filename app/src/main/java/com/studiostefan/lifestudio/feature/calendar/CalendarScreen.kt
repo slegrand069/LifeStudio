@@ -62,7 +62,7 @@ private fun isHoliday(d:LocalDate)= (d.monthValue==1&&d.dayOfMonth==1)||(d.month
   if(fabOpen) Column(Modifier.padding(end=16.dp,bottom=88.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surface).border(1.dp,scheme.outline,RoundedCornerShape(16.dp))){listOf("Créer un événement" to "event-create","Bilan quotidien" to "daily-review","Notes Markdown" to "notes").forEach{(label,route)->Text(label,Modifier.fillMaxWidth().clickable{onNavigate(route);fabOpen=false}.padding(horizontal=16.dp,vertical=14.dp),style=MaterialTheme.typography.bodyMedium,color=scheme.onSurface)}}
   FloatingActionButton(onClick={fabOpen=!fabOpen},modifier=Modifier.padding(16.dp).size(56.dp),containerColor=scheme.primary,contentColor=scheme.onPrimary){Image(painterResource(if(fabOpen)com.studiostefan.lifestudio.R.drawable.ic_close_figma else com.studiostefan.lifestudio.R.drawable.ic_plus_figma),if(fabOpen)"Fermer" else "Actions",Modifier.size(20.dp),colorFilter=ColorFilter.tint(scheme.onPrimary))}
  }
- selected?.let{event->EventDetailsBottomSheet(event,vm,onClose={selected=null},onEdit={vm.beginEdit(event);selected=null;onNavigate("event-form")},onDuplicate={vm.beginDuplicate(event);selected=null;onNavigate("event-form")})}
+ selected?.let{event->EventDetailsBottomSheet(event,vm,onClose={selected=null},onEdit={vm.beginEdit(event);selected=null;onNavigate("event-form")},onDuplicate={series->if(series)vm.beginDuplicateSeries(event) else vm.beginDuplicate(event);selected=null;onNavigate("event-form")})}
 }
 
  }
@@ -74,7 +74,7 @@ private val ColorWhite get()=androidx.compose.ui.graphics.Color.White
  HorizontalDivider(color=MaterialTheme.colorScheme.outline)
 }
 
-@Composable private fun DayView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,setState:(String,String?)->Unit,onOpen:(EventEntity)->Unit){
+@Composable private fun DayView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,setState:(EventEntity,String?)->Unit,onOpen:(EventEntity)->Unit){
  val day=CalendarEventRules.forDay(date,events,categories,values)
  val unscheduled=day.filter{it.startTime==null}
  val timed=day.filter{it.startTime!=null}
@@ -86,11 +86,12 @@ private val ColorWhite get()=androidx.compose.ui.graphics.Color.White
  }
 }
 @Composable private fun SectionLabel(label:String){Column(Modifier.fillMaxWidth().padding(horizontal=16.dp)){Text(label,Modifier.padding(top=10.dp,bottom=8.dp),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurface.copy(.68f));HorizontalDivider(color=MaterialTheme.colorScheme.outline)}}
-@Composable private fun EventRow(e:EventEntity,values:List<CategoryValueEntity>,date:LocalDate,setState:(String,String?)->Unit,onOpen:(EventEntity)->Unit){
+@Composable private fun EventRow(e:EventEntity,values:List<CategoryValueEntity>,date:LocalDate,setState:(EventEntity,String?)->Unit,onOpen:(EventEntity)->Unit){
  val value=v(values,e.valueId);var menu by remember{mutableStateOf(false)};val dateKey=date.toString();val timeLabel=when(dateKey){e.startDate->e.startTime?.let{if(e.endDate==dateKey&&e.endTime!=null)it+" – "+e.endTime else it};e.endDate->e.endTime;else->null}
  Row(Modifier.fillMaxWidth().height(57.dp).clickable{onOpen(e)}.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
   Text(value?.emoji?:"•",fontSize=22.sp,modifier=Modifier.width(32.dp));Column(Modifier.weight(1f)){Text(e.title,style=MaterialTheme.typography.bodyLarge,maxLines=1,overflow=TextOverflow.Ellipsis);if(timeLabel!=null)Text(timeLabel,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurface.copy(.64f))}
-  if(e.taskState!=null) Box{IconButton(onClick={menu=true},modifier=Modifier.size(48.dp)){Box(Modifier.size(20.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.secondary),contentAlignment=Alignment.Center){Text(when(e.taskState){"DONE"->"✓";"CANCELLED"->"×";else->"○"},fontSize=13.sp,color=stateColor(e.taskState))}};DropdownMenu(menu,{menu=false}){CalendarEventRules.taskStates.forEach{DropdownMenuItem(text={Text(when(it){"TODO"->"À faire";"DONE"->"Terminée";else->"Annulée"})},onClick={setState(e.id,it);menu=false})}}}
+  if(e.recurrence!=null) Icon(Icons.Default.Repeat,"Récurrent",Modifier.size(16.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
+  if(e.taskState!=null) Box{IconButton(onClick={menu=true},modifier=Modifier.size(48.dp)){Box(Modifier.size(20.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.secondary),contentAlignment=Alignment.Center){Text(when(e.taskState){"DONE"->"✓";"CANCELLED"->"×";else->"○"},fontSize=13.sp,color=stateColor(e.taskState))}};DropdownMenu(menu,{menu=false}){CalendarEventRules.taskStates.forEach{DropdownMenuItem(text={Text(when(it){"TODO"->"À faire";"DONE"->"Terminée";else->"Annulée"})},onClick={setState(e,it);menu=false})}}}
  }
  HorizontalDivider(Modifier.padding(start=16.dp),thickness=.5.dp,color=MaterialTheme.colorScheme.outline)
 }

@@ -44,6 +44,16 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
     var taskOpen by remember(draft.editingId) { mutableStateOf(draft.taskState != null) }
     var numericOpen by remember(draft.editingId) { mutableStateOf(draft.numericValue.isNotBlank() || draft.durationHoursText.isNotBlank() || draft.durationMinutesText.isNotBlank()) }
     var descriptionOpen by remember(draft.editingId) { mutableStateOf(draft.description.isNotBlank()) }
+    var recurrenceDialogOpen by remember { mutableStateOf(false) }
+    var recurrenceSectionOpen by remember(draft.editingId) { mutableStateOf(draft.recurrenceFrequency != null) }
+    var recurrenceScopeDialog by remember { mutableStateOf(false) }
+    var overlapConfirmationOpen by remember { mutableStateOf(false) }
+    var pendingOverlapScope by remember { mutableStateOf(com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_OCCURRENCE) }
+    var selectedEditScope by remember { mutableStateOf(com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_OCCURRENCE) }
+    var pendingFrequency by remember { mutableStateOf<String?>(draft.recurrenceFrequency ?: "WEEKLY") }
+    var pendingInterval by remember { mutableStateOf(draft.recurrenceInterval.toString()) }
+    var pendingUntilDate by remember { mutableStateOf(draft.recurrenceUntilDate) }
+    var recurrenceError by remember { mutableStateOf<String?>(null) }
     val value = values.firstOrNull { it.id == draft.valueId }
     val category = value?.let { v -> categories.firstOrNull { it.id == v.categoryId } }
     val displayedMeasureType = if (draft.measurementType == "GENERIC") null else category?.measureType ?: draft.measurementType
@@ -51,6 +61,30 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
         draft.startTime != null || draft.endTime != null || draft.description.isNotBlank() ||
         draft.taskState != null || draft.numericValue.isNotBlank() || draft.durationHoursText.isNotBlank() || draft.durationMinutesText.isNotBlank()
     BackHandler { if (dirty) discardDialog = true else onBack() }
+    val persistConfirmed: (com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope) -> Unit = { editScope ->
+        if (!saving) {
+            saving = true
+            scope.launch {
+                val result = vm.saveDraft(editScope)
+                saving = false
+                result.onSuccess { onSaved() }.onFailure { vm.saveError.value = it.message ?: "Erreur d’enregistrement." }
+            }
+        }
+    }
+    val persist: (com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope) -> Unit = { editScope ->
+        val isSeriesOperation = draft.occurrenceSeriesId == null || editScope != com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_OCCURRENCE
+        if (isSeriesOperation && draft.recurrenceFrequency != null && recurrenceWouldOverlap(draft)) {
+            pendingOverlapScope = editScope
+            overlapConfirmationOpen = true
+        } else persistConfirmed(editScope)
+    }
+    fun openRecurrenceDialog() {
+        pendingFrequency = draft.recurrenceFrequency ?: "WEEKLY"
+        pendingInterval = draft.recurrenceInterval.toString()
+        pendingUntilDate = draft.recurrenceUntilDate
+        recurrenceError = null
+        recurrenceDialogOpen = true
+    }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         EventToolbar(title, onBack = { if (dirty) discardDialog = true else onBack() })
@@ -136,9 +170,57 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
                     }, endDate.year, endDate.monthValue - 1, endDate.dayOfMonth).show()
                 }) { Text("Date de fin · " + draft.endDate) }
             }
-            Section("Récurrence", false, {}, "Bientôt disponible · LIFE02B") {
-                Text("Les récurrences seront disponibles dans LIFE02B.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Section("Récurrence", recurrenceSectionOpen, { expanded -> recurrenceSectionOpen = expanded; if (expanded && draft.recurrenceFrequency == null) openRecurrenceDialog() },
+                draft.recurrenceFrequency?.let { frequency ->
+                    runCatching { com.studiostefan.lifestudio.domain.recurrence.RecurrenceSummary.format(
+                        com.studiostefan.lifestudio.domain.recurrence.RecurrenceDefinition(startDate,
+                            com.studiostefan.lifestudio.domain.recurrence.RecurrenceFrequency.valueOf(frequency), draft.recurrenceInterval,
+                            draft.recurrenceUntilDate?.let(LocalDate::parse))) }.getOrNull()
+                }) {
+                TextButton(onClick = ::openRecurrenceDialog) { Text(if (draft.recurrenceFrequency == null) "Configurer la récurrence" else "Modifier la récurrence") }
+                if (draft.occurrenceSeriesId != null) Text("La portée sera choisie lors de l’enregistrement.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (draft.recurrenceFrequency != null) TextButton(onClick = { vm.updateDraft { it.copy(recurrenceFrequency = null, recurrenceInterval = 1, recurrenceUntilDate = null) } }) { Text("Retirer la récurrence") }
             }
+            if (recurrenceDialogOpen) AlertDialog(
+                onDismissRequest = { recurrenceDialogOpen = false },
+                title = { Text("Récurrence") },
+                text = {
+                    Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Fréquence de répétition", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        listOf(null to "Jamais", "DAILY" to "Tous les jours", "WEEKLY" to "Toutes les semaines", "MONTHLY" to "Tous les mois", "YEARLY" to "Tous les ans").forEach { (key, label) ->
+                            Row(Modifier.fillMaxWidth().clickable { pendingFrequency = key }, verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = pendingFrequency == key, onClick = { pendingFrequency = key }); Text(label)
+                            }
+                        }
+                        if (pendingFrequency != null) {
+                            OutlinedTextField(pendingInterval, { value -> if (value.all { it in '0'..'9' }) pendingInterval = value },
+                                Modifier.fillMaxWidth(), label = { Text("Intervalle") }, supportingText = { Text("Entier strictement positif") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                            Row(Modifier.fillMaxWidth().clickable { pendingUntilDate = null }, verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = pendingUntilDate == null, onClick = { pendingUntilDate = null }); Text("Sans date de fin")
+                            }
+                            Row(Modifier.fillMaxWidth().clickable { if (pendingUntilDate == null) pendingUntilDate = draft.startDate }, verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = pendingUntilDate != null, onClick = { if (pendingUntilDate == null) pendingUntilDate = draft.startDate }); Text("Jusqu’à une date précise")
+                            }
+                            pendingUntilDate?.let { iso ->
+                                val selectedDate = runCatching { LocalDate.parse(iso) }.getOrDefault(startDate)
+                                OutlinedButton(onClick = {
+                                    DatePickerDialog(context, { _, year, month, day -> pendingUntilDate = LocalDate.of(year, month + 1, day).toString() }, selectedDate.year, selectedDate.monthValue - 1, selectedDate.dayOfMonth).show()
+                                }, Modifier.fillMaxWidth()) { Text("Fin · $iso") }
+                            }
+                        }
+                        recurrenceError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    }
+                },
+                confirmButton = { TextButton(onClick = {
+                    val interval = pendingInterval.toIntOrNull()
+                    if (pendingFrequency != null && (interval == null || interval <= 0)) recurrenceError = "Saisis un intervalle entier strictement positif."
+                    else if (pendingUntilDate?.let { runCatching { LocalDate.parse(it).isBefore(startDate) }.getOrDefault(true) } == true) recurrenceError = "La fin ne peut pas précéder le début de l’événement."
+                    else { vm.updateDraft { it.copy(recurrenceFrequency = pendingFrequency, recurrenceInterval = if (pendingFrequency == null) 1 else interval ?: 1, recurrenceUntilDate = if (pendingFrequency == null) null else pendingUntilDate) }; recurrenceDialogOpen = false }
+                }) { Text("Appliquer") } },
+                dismissButton = { TextButton(onClick = { recurrenceDialogOpen = false }) { Text("Annuler") } }
+            )
             Section("Tâche", taskOpen, { taskOpen = it }, draft.taskState?.let {
                 when (it) { "TODO" -> "À faire"; "DONE" -> "Réalisée"; else -> "Annulée" }
             }) {
@@ -218,20 +300,31 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
         }
         HorizontalDivider()
         Button(
-            onClick = {
-                if (!saving) {
-                    saving = true
-                    scope.launch {
-                        val result = vm.saveDraft()
-                        saving = false
-                        result.onSuccess { onSaved() }.onFailure { vm.saveError.value = it.message ?: "Erreur d’enregistrement." }
-                    }
-                }
-            },
+            onClick = { if (draft.occurrenceSeriesId != null) recurrenceScopeDialog = true else persist(com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_OCCURRENCE) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).navigationBarsPadding().height(48.dp),
             enabled = !saving, shape = RoundedCornerShape(8.dp)
         ) { Text(if (saving) "Enregistrement…" else "Enregistrer") }
     }
+    if (recurrenceScopeDialog) AlertDialog(
+        onDismissRequest = { recurrenceScopeDialog = false },
+        title = { Text("Modifier un événement récurrent") },
+        text = { Column {
+            Text("À quels événements appliquer ces modifications ?")
+            listOf(com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_OCCURRENCE to "Cette occurrence uniquement", com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_AND_FOLLOWING to "Cette occurrence et les suivantes", com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.ENTIRE_SERIES to "Toute la série").forEach { (option, label) ->
+                Row(Modifier.fillMaxWidth().clickable { selectedEditScope = option }, verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = selectedEditScope == option, onClick = { selectedEditScope = option }); Text(label) }
+            }
+            if (selectedEditScope == com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.ENTIRE_SERIES) Text("Cette action peut également modifier les occurrences passées.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        } },
+        confirmButton = { TextButton(onClick = { recurrenceScopeDialog = false; persist(selectedEditScope) }) { Text("Continuer") } },
+        dismissButton = { TextButton(onClick = { recurrenceScopeDialog = false }) { Text("Annuler") } }
+    )
+    if (overlapConfirmationOpen) AlertDialog(
+        onDismissRequest = { overlapConfirmationOpen = false },
+        title = { Text("Occurrences chevauchantes") },
+        text = { Text("La durée de cet événement combinée à cet intervalle fait se chevaucher des occurrences. Elles resteront distinctes dans le calendrier et ne seront pas fusionnées.") },
+        confirmButton = { TextButton(onClick = { overlapConfirmationOpen = false; persistConfirmed(pendingOverlapScope) }) { Text("Continuer") } },
+        dismissButton = { TextButton(onClick = { overlapConfirmationOpen = false }) { Text("Revenir au formulaire") } }
+    )
     if (discardDialog) AlertDialog(
         onDismissRequest = { discardDialog = false }, title = { Text("Abandonner les modifications ?") },
         text = { Text("Le brouillon de cet événement sera perdu.") },
@@ -239,6 +332,19 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
         dismissButton = { TextButton(onClick = { discardDialog = false }) { Text("Continuer") } }
     )
 }
+
+private fun recurrenceWouldOverlap(draft: com.studiostefan.lifestudio.feature.calendar.EventDraft): Boolean = runCatching {
+    val frequency = draft.recurrenceFrequency ?: return false
+    val start = LocalDate.parse(draft.startDate)
+    val end = LocalDate.parse(draft.endDate)
+    val durationDays = java.time.temporal.ChronoUnit.DAYS.between(start, end).coerceAtLeast(0L)
+    com.studiostefan.lifestudio.domain.recurrence.RecurrenceDefinition(
+        start,
+        com.studiostefan.lifestudio.domain.recurrence.RecurrenceFrequency.valueOf(frequency),
+        draft.recurrenceInterval,
+        draft.recurrenceUntilDate?.let(LocalDate::parse)
+    ).hasOverlappingOccurrences(durationDays)
+}.getOrDefault(false)
 
 @Composable
 private fun Section(label: String, expanded: Boolean, onExpanded: (Boolean) -> Unit, summary: String? = null, content: @Composable ColumnScope.() -> Unit) {
