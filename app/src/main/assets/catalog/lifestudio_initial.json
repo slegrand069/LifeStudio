@@ -1,0 +1,5659 @@
+{
+  "formatVersion": 1,
+  "purpose": "Référentiel métier validé LIFE02A.1, format d’échange à adapter au modèle Room existant; clés logiques, pas UUID de production.",
+  "rules": {
+    "existingSystemCategories": "Préserver identités, protections, visibilité, priorités et règles sources définies par le MDD; rapprocher les clés et alias existants, ne pas dupliquer. Les marqueurs systemRequired ne constituent pas une liste exhaustive.",
+    "singleValue": "Sélection automatique.",
+    "multipleValues": "Pas de présélection arbitraire.",
+    "measure": "Facultative, indépendante de la valeur sémantique; une mesure par événement. Sans mesure prédéfinie, conserver la saisie générique existante.",
+    "duration": "Minutes entières non négatives, affichage H:MM, heures non limitées à 23.",
+    "order": "Ordre de présentation proposé suivant les validations, à concilier avec les priorités métier existantes.",
+    "weather": "Ne pas remplacer la catégorie système météo existante ni anticiper la source automatique.",
+    "reset": "Autorisé uniquement après confirmation qu’aucune donnée personnelle à conserver ne sera perdue."
+  },
+  "counts": {
+    "families": 22,
+    "categories": 311,
+    "multipleValueCategories": 20,
+    "presetMeasureCategories": 86
+  },
+  "families": [
+    {
+      "key": "ressenti-et-humeur",
+      "label": "Ressenti et humeur",
+      "order": 1,
+      "categories": [
+        {
+          "key": "ressenti-et-humeur.qualite-de-la-journee",
+          "label": "Qualité de la journée",
+          "emoji": "🤩",
+          "order": 1,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.qualite-de-la-journee.excellente",
+              "label": "Excellente",
+              "emoji": "🤩",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.qualite-de-la-journee.bonne",
+              "label": "Bonne",
+              "emoji": "😊",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.qualite-de-la-journee.moyenne",
+              "label": "Moyenne",
+              "emoji": "😐",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.qualite-de-la-journee.mauvaise",
+              "label": "Mauvaise",
+              "emoji": "🙁",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.qualite-de-la-journee.tres-mauvaise",
+              "label": "Très mauvaise",
+              "emoji": "😣",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.humeur",
+          "label": "Humeur",
+          "emoji": "😐",
+          "order": 2,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.humeur.joyeuse",
+              "label": "Joyeuse",
+              "emoji": "😄",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.humeur.bonne",
+              "label": "Bonne",
+              "emoji": "🙂",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.humeur.neutre",
+              "label": "Neutre",
+              "emoji": "😐",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.humeur.triste",
+              "label": "Triste",
+              "emoji": "😢",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.humeur.irritable",
+              "label": "Irritable",
+              "emoji": "😠",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.energie",
+          "label": "Énergie",
+          "emoji": "⚡",
+          "order": 3,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.energie.tres-elevee",
+              "label": "Très élevée",
+              "emoji": "⚡",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.energie.elevee",
+              "label": "Élevée",
+              "emoji": "🔋",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.energie.normale",
+              "label": "Normale",
+              "emoji": "🙂",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.energie.faible",
+              "label": "Faible",
+              "emoji": "🪫",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.energie.tres-faible",
+              "label": "Très faible",
+              "emoji": "🥱",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.forme-physique",
+          "label": "Forme physique",
+          "emoji": "💪",
+          "order": 4,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.forme-physique.excellente",
+              "label": "Excellente",
+              "emoji": "💪",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.forme-physique.bonne",
+              "label": "Bonne",
+              "emoji": "😊",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.forme-physique.moyenne",
+              "label": "Moyenne",
+              "emoji": "😐",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.forme-physique.mauvaise",
+              "label": "Mauvaise",
+              "emoji": "😓",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.forme-physique.tres-mauvaise",
+              "label": "Très mauvaise",
+              "emoji": "😣",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.stress",
+          "label": "Stress",
+          "emoji": "😰",
+          "order": 5,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.stress.absent",
+              "label": "Absent",
+              "emoji": "😌",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.stress.faible",
+              "label": "Faible",
+              "emoji": "🙂",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.stress.modere",
+              "label": "Modéré",
+              "emoji": "😟",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.stress.eleve",
+              "label": "Élevé",
+              "emoji": "😰",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.stress.tres-eleve",
+              "label": "Très élevé",
+              "emoji": "😱",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.concentration",
+          "label": "Concentration",
+          "emoji": "🧠",
+          "order": 6,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.concentration.excellente",
+              "label": "Excellente",
+              "emoji": "🎯",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.concentration.bonne",
+              "label": "Bonne",
+              "emoji": "🧠",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.concentration.moyenne",
+              "label": "Moyenne",
+              "emoji": "😐",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.concentration.difficile",
+              "label": "Difficile",
+              "emoji": "😵‍💫",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.concentration.tres-difficile",
+              "label": "Très difficile",
+              "emoji": "🌫️",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.fatigue",
+          "label": "Fatigue",
+          "emoji": "🪫",
+          "order": 7,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.fatigue.legere",
+              "label": "Légère",
+              "emoji": "🙂",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.fatigue.moderee",
+              "label": "Modérée",
+              "emoji": "😓",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.fatigue.forte",
+              "label": "Forte",
+              "emoji": "🪫",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.fatigue.intense",
+              "label": "Intense",
+              "emoji": "😫",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.fatigue.epuisement",
+              "label": "Épuisement",
+              "emoji": "🥱",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.motivation",
+          "label": "Motivation",
+          "emoji": "🎯",
+          "order": 8,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.motivation.tres-forte",
+              "label": "Très forte",
+              "emoji": "🚀",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.motivation.forte",
+              "label": "Forte",
+              "emoji": "🎯",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.motivation.normale",
+              "label": "Normale",
+              "emoji": "🙂",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.motivation.faible",
+              "label": "Faible",
+              "emoji": "😕",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.motivation.absente",
+              "label": "Absente",
+              "emoji": "😞",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.serenite",
+          "label": "Sérénité",
+          "emoji": "😌",
+          "order": 9,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.serenite.tres-serein",
+              "label": "Très serein",
+              "emoji": "😇",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.serenite.serein",
+              "label": "Serein",
+              "emoji": "😌",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.serenite.neutre",
+              "label": "Neutre",
+              "emoji": "😐",
+              "order": 3
+            },
+            {
+              "key": "ressenti-et-humeur.serenite.inquiet",
+              "label": "Inquiet",
+              "emoji": "😟",
+              "order": 4
+            },
+            {
+              "key": "ressenti-et-humeur.serenite.tres-inquiet",
+              "label": "Très inquiet",
+              "emoji": "😣",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "ressenti-et-humeur.hyperactivite",
+          "label": "Hyperactivité",
+          "emoji": "⚡",
+          "order": 10,
+          "values": [
+            {
+              "key": "ressenti-et-humeur.hyperactivite.legere",
+              "label": "Légère",
+              "emoji": "⚡",
+              "order": 1
+            },
+            {
+              "key": "ressenti-et-humeur.hyperactivite.moderee",
+              "label": "Modérée",
+              "emoji": "⚡⚡",
+              "order": 2
+            },
+            {
+              "key": "ressenti-et-humeur.hyperactivite.intense",
+              "label": "Intense",
+              "emoji": "🤯",
+              "order": 3
+            }
+          ],
+          "measure": null,
+          "notes": "⚡⚡ est un indicateur composite de deux emojis, pas une séquence Unicode qualifiée unique; ne pas le rejeter au chargement du référentiel."
+        }
+      ]
+    },
+    {
+      "key": "sante-et-soins",
+      "label": "Santé et soins",
+      "order": 2,
+      "categories": [
+        {
+          "key": "sante-et-soins.medecin",
+          "label": "Médecin",
+          "emoji": "🩺",
+          "order": 1,
+          "values": [
+            {
+              "key": "sante-et-soins.medecin.medecin",
+              "label": "Médecin",
+              "emoji": "🩺",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.dentiste",
+          "label": "Dentiste",
+          "emoji": "🦷",
+          "order": 2,
+          "values": [
+            {
+              "key": "sante-et-soins.dentiste.dentiste",
+              "label": "Dentiste",
+              "emoji": "🦷",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.ophtalmologue",
+          "label": "Ophtalmologue",
+          "emoji": "👁️",
+          "order": 3,
+          "values": [
+            {
+              "key": "sante-et-soins.ophtalmologue.ophtalmologue",
+              "label": "Ophtalmologue",
+              "emoji": "👁️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.psychiatre",
+          "label": "Psychiatre",
+          "emoji": "🧠",
+          "order": 4,
+          "values": [
+            {
+              "key": "sante-et-soins.psychiatre.psychiatre",
+              "label": "Psychiatre",
+              "emoji": "🧠",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.medicament",
+          "label": "Médicament",
+          "emoji": "💊",
+          "order": 5,
+          "values": [
+            {
+              "key": "sante-et-soins.medicament.medicament",
+              "label": "Médicament",
+              "emoji": "💊",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.vaccination",
+          "label": "Vaccination",
+          "emoji": "💉",
+          "order": 6,
+          "values": [
+            {
+              "key": "sante-et-soins.vaccination.vaccination",
+              "label": "Vaccination",
+              "emoji": "💉",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.prise-de-sang",
+          "label": "Prise de sang",
+          "emoji": "🩸",
+          "order": 7,
+          "values": [
+            {
+              "key": "sante-et-soins.prise-de-sang.prise-de-sang",
+              "label": "Prise de sang",
+              "emoji": "🩸",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.hopital",
+          "label": "Hôpital",
+          "emoji": "🏥",
+          "order": 8,
+          "values": [
+            {
+              "key": "sante-et-soins.hopital.hopital",
+              "label": "Hôpital",
+              "emoji": "🏥",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.examen-medical",
+          "label": "Examen médical",
+          "emoji": "🩻",
+          "order": 9,
+          "values": [
+            {
+              "key": "sante-et-soins.examen-medical.examen-medical",
+              "label": "Examen médical",
+              "emoji": "🩻",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.blessure",
+          "label": "Blessure",
+          "emoji": "🩹",
+          "order": 10,
+          "values": [
+            {
+              "key": "sante-et-soins.blessure.legere",
+              "label": "Légère",
+              "emoji": "🩹",
+              "order": 1
+            },
+            {
+              "key": "sante-et-soins.blessure.moderee",
+              "label": "Modérée",
+              "emoji": "🤕",
+              "order": 2
+            },
+            {
+              "key": "sante-et-soins.blessure.importante",
+              "label": "Importante",
+              "emoji": "🚑",
+              "order": 3
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.maladie",
+          "label": "Maladie",
+          "emoji": "🤒",
+          "order": 11,
+          "values": [
+            {
+              "key": "sante-et-soins.maladie.legere",
+              "label": "Légère",
+              "emoji": "🤧",
+              "order": 1
+            },
+            {
+              "key": "sante-et-soins.maladie.moderee",
+              "label": "Modérée",
+              "emoji": "🤒",
+              "order": 2
+            },
+            {
+              "key": "sante-et-soins.maladie.importante",
+              "label": "Importante",
+              "emoji": "😷",
+              "order": 3
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.pharmacie",
+          "label": "Pharmacie",
+          "emoji": "🏪",
+          "order": 12,
+          "values": [
+            {
+              "key": "sante-et-soins.pharmacie.pharmacie",
+              "label": "Pharmacie",
+              "emoji": "🏪",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.dieteticien",
+          "label": "Diététicien",
+          "emoji": "🥗",
+          "order": 13,
+          "values": [
+            {
+              "key": "sante-et-soins.dieteticien.dieteticien",
+              "label": "Diététicien",
+              "emoji": "🥗",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.kinesitherapeute",
+          "label": "Kinésithérapeute",
+          "emoji": "🧑‍⚕️",
+          "order": 14,
+          "values": [
+            {
+              "key": "sante-et-soins.kinesitherapeute.kinesitherapeute",
+              "label": "Kinésithérapeute",
+              "emoji": "🧑‍⚕️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.douleur",
+          "label": "Douleur",
+          "emoji": "🤕",
+          "order": 15,
+          "values": [
+            {
+              "key": "sante-et-soins.douleur.legere",
+              "label": "Légère",
+              "emoji": "🙂",
+              "order": 1
+            },
+            {
+              "key": "sante-et-soins.douleur.moderee",
+              "label": "Modérée",
+              "emoji": "😕",
+              "order": 2
+            },
+            {
+              "key": "sante-et-soins.douleur.forte",
+              "label": "Forte",
+              "emoji": "😣",
+              "order": 3
+            },
+            {
+              "key": "sante-et-soins.douleur.tres-forte",
+              "label": "Très forte",
+              "emoji": "😫",
+              "order": 4
+            },
+            {
+              "key": "sante-et-soins.douleur.insupportable",
+              "label": "Insupportable",
+              "emoji": "😭",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.psychologue",
+          "label": "Psychologue",
+          "emoji": "💬",
+          "order": 16,
+          "values": [
+            {
+              "key": "sante-et-soins.psychologue.psychologue",
+              "label": "Psychologue",
+              "emoji": "💬",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.cardiologue",
+          "label": "Cardiologue",
+          "emoji": "🫀",
+          "order": 17,
+          "values": [
+            {
+              "key": "sante-et-soins.cardiologue.cardiologue",
+              "label": "Cardiologue",
+              "emoji": "🫀",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.sophrologie",
+          "label": "Sophrologie",
+          "emoji": "🧘",
+          "order": 18,
+          "values": [
+            {
+              "key": "sante-et-soins.sophrologie.sophrologie",
+              "label": "Sophrologie",
+              "emoji": "🧘",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sante-et-soins.poids",
+          "label": "Poids",
+          "emoji": "⚖️",
+          "order": 19,
+          "values": [
+            {
+              "key": "sante-et-soins.poids.poids",
+              "label": "Poids",
+              "emoji": "⚖️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "kg",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.glycemie",
+          "label": "Glycémie",
+          "emoji": "🩸",
+          "order": 20,
+          "values": [
+            {
+              "key": "sante-et-soins.glycemie.glycemie",
+              "label": "Glycémie",
+              "emoji": "🩸",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "g/L",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.hba1c",
+          "label": "HbA1c",
+          "emoji": "🧪",
+          "order": 21,
+          "values": [
+            {
+              "key": "sante-et-soins.hba1c.hba1c",
+              "label": "HbA1c",
+              "emoji": "🧪",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "%",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.temperature-corporelle",
+          "label": "Température corporelle",
+          "emoji": "🌡️",
+          "order": 22,
+          "values": [
+            {
+              "key": "sante-et-soins.temperature-corporelle.temperature-corporelle",
+              "label": "Température corporelle",
+              "emoji": "🌡️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "°C",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.frequence-cardiaque",
+          "label": "Fréquence cardiaque",
+          "emoji": "❤️",
+          "order": 23,
+          "values": [
+            {
+              "key": "sante-et-soins.frequence-cardiaque.frequence-cardiaque",
+              "label": "Fréquence cardiaque",
+              "emoji": "❤️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "integer",
+            "unit": "bpm",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.spo2-ponctuelle",
+          "label": "SpO₂ ponctuelle",
+          "emoji": "🫁",
+          "order": 24,
+          "values": [
+            {
+              "key": "sante-et-soins.spo2-ponctuelle.spo2-ponctuelle",
+              "label": "SpO₂ ponctuelle",
+              "emoji": "🫁",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "integer",
+            "unit": "%",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.pression-systolique",
+          "label": "Pression systolique",
+          "emoji": "🫀",
+          "order": 25,
+          "values": [
+            {
+              "key": "sante-et-soins.pression-systolique.pression-systolique",
+              "label": "Pression systolique",
+              "emoji": "🫀",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "integer",
+            "unit": "mmHg",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.pression-diastolique",
+          "label": "Pression diastolique",
+          "emoji": "🫀",
+          "order": 26,
+          "values": [
+            {
+              "key": "sante-et-soins.pression-diastolique.pression-diastolique",
+              "label": "Pression diastolique",
+              "emoji": "🫀",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "integer",
+            "unit": "mmHg",
+            "required": false
+          }
+        },
+        {
+          "key": "sante-et-soins.spo2-moyenne",
+          "label": "SpO₂ moyenne",
+          "emoji": "🫁",
+          "order": 27,
+          "values": [
+            {
+              "key": "sante-et-soins.spo2-moyenne.spo2-moyenne",
+              "label": "SpO₂ moyenne",
+              "emoji": "🫁",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "%",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "sommeil",
+      "label": "Sommeil",
+      "order": 3,
+      "categories": [
+        {
+          "key": "sommeil.qualite-du-sommeil",
+          "label": "Qualité du sommeil",
+          "emoji": "😴",
+          "order": 1,
+          "values": [
+            {
+              "key": "sommeil.qualite-du-sommeil.excellente",
+              "label": "Excellente",
+              "emoji": "🤩",
+              "order": 1
+            },
+            {
+              "key": "sommeil.qualite-du-sommeil.bonne",
+              "label": "Bonne",
+              "emoji": "😊",
+              "order": 2
+            },
+            {
+              "key": "sommeil.qualite-du-sommeil.moyenne",
+              "label": "Moyenne",
+              "emoji": "😐",
+              "order": 3
+            },
+            {
+              "key": "sommeil.qualite-du-sommeil.mauvaise",
+              "label": "Mauvaise",
+              "emoji": "🙁",
+              "order": 4
+            },
+            {
+              "key": "sommeil.qualite-du-sommeil.tres-mauvaise",
+              "label": "Très mauvaise",
+              "emoji": "😣",
+              "order": 5
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sommeil.duree-du-sommeil",
+          "label": "Durée du sommeil",
+          "emoji": "🕒",
+          "order": 2,
+          "values": [
+            {
+              "key": "sommeil.duree-du-sommeil.duree-du-sommeil",
+              "label": "Durée du sommeil",
+              "emoji": "🕒",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "sommeil.sieste",
+          "label": "Sieste",
+          "emoji": "🛌",
+          "order": 3,
+          "values": [
+            {
+              "key": "sommeil.sieste.sieste",
+              "label": "Sieste",
+              "emoji": "🛌",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "sommeil.insomnie",
+          "label": "Insomnie",
+          "emoji": "🌙",
+          "order": 4,
+          "values": [
+            {
+              "key": "sommeil.insomnie.legere",
+              "label": "Légère",
+              "emoji": "😕",
+              "order": 1
+            },
+            {
+              "key": "sommeil.insomnie.moderee",
+              "label": "Modérée",
+              "emoji": "😩",
+              "order": 2
+            },
+            {
+              "key": "sommeil.insomnie.severe",
+              "label": "Sévère",
+              "emoji": "😵‍💫",
+              "order": 3
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sommeil.somnolence",
+          "label": "Somnolence",
+          "emoji": "🥱",
+          "order": 5,
+          "values": [
+            {
+              "key": "sommeil.somnolence.faible",
+              "label": "Faible",
+              "emoji": "😌",
+              "order": 1
+            },
+            {
+              "key": "sommeil.somnolence.moderee",
+              "label": "Modérée",
+              "emoji": "🥱",
+              "order": 2
+            },
+            {
+              "key": "sommeil.somnolence.forte",
+              "label": "Forte",
+              "emoji": "😴",
+              "order": 3
+            },
+            {
+              "key": "sommeil.somnolence.irresistible",
+              "label": "Irrésistible",
+              "emoji": "💤",
+              "order": 4
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sommeil.medicament-pour-le-sommeil",
+          "label": "Médicament pour le sommeil",
+          "emoji": "💊",
+          "order": 6,
+          "values": [
+            {
+              "key": "sommeil.medicament-pour-le-sommeil.medicament-pour-le-sommeil",
+              "label": "Médicament pour le sommeil",
+              "emoji": "💊",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sommeil.sommeil-profond",
+          "label": "Sommeil profond",
+          "emoji": "💤",
+          "order": 7,
+          "values": [
+            {
+              "key": "sommeil.sommeil-profond.sommeil-profond",
+              "label": "Sommeil profond",
+              "emoji": "💤",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "sommeil.reve",
+          "label": "Rêve",
+          "emoji": "💭",
+          "order": 8,
+          "values": [
+            {
+              "key": "sommeil.reve.agreable",
+              "label": "Agréable",
+              "emoji": "🥰",
+              "order": 1
+            },
+            {
+              "key": "sommeil.reve.neutre",
+              "label": "Neutre",
+              "emoji": "💭",
+              "order": 2
+            },
+            {
+              "key": "sommeil.reve.desagreable",
+              "label": "Désagréable",
+              "emoji": "😟",
+              "order": 3
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sommeil.cauchemar",
+          "label": "Cauchemar",
+          "emoji": "😱",
+          "order": 9,
+          "values": [
+            {
+              "key": "sommeil.cauchemar.cauchemar",
+              "label": "Cauchemar",
+              "emoji": "😱",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sommeil.reveils-nocturnes",
+          "label": "Réveils nocturnes",
+          "emoji": "⏰",
+          "order": 10,
+          "values": [
+            {
+              "key": "sommeil.reveils-nocturnes.reveils-nocturnes",
+              "label": "Réveils nocturnes",
+              "emoji": "⏰",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "integer",
+            "unit": null,
+            "required": false
+          }
+        },
+        {
+          "key": "sommeil.jambes-sans-repos",
+          "label": "Jambes sans repos",
+          "emoji": "🦵",
+          "order": 11,
+          "values": [
+            {
+              "key": "sommeil.jambes-sans-repos.leger",
+              "label": "Léger",
+              "emoji": "🦵",
+              "order": 1
+            },
+            {
+              "key": "sommeil.jambes-sans-repos.modere",
+              "label": "Modéré",
+              "emoji": "😣",
+              "order": 2
+            },
+            {
+              "key": "sommeil.jambes-sans-repos.severe",
+              "label": "Sévère",
+              "emoji": "😫",
+              "order": 3
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "sommeil.ppc",
+          "label": "PPC",
+          "emoji": "😷",
+          "order": 12,
+          "values": [
+            {
+              "key": "sommeil.ppc.utilisation-complete",
+              "label": "Utilisation complète",
+              "emoji": "✅",
+              "order": 1
+            },
+            {
+              "key": "sommeil.ppc.utilisation-partielle",
+              "label": "Utilisation partielle",
+              "emoji": "⚠️",
+              "order": 2
+            },
+            {
+              "key": "sommeil.ppc.non-utilisee",
+              "label": "Non utilisée",
+              "emoji": "❌",
+              "order": 3
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "sommeil.iah-residuel",
+          "label": "IAH résiduel",
+          "emoji": "📊",
+          "order": 13,
+          "values": [
+            {
+              "key": "sommeil.iah-residuel.iah-residuel",
+              "label": "IAH résiduel",
+              "emoji": "📊",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "événements/h",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "activites-physiques",
+      "label": "Activités physiques",
+      "order": 4,
+      "categories": [
+        {
+          "key": "activites-physiques.marche",
+          "label": "Marche",
+          "emoji": "🚶",
+          "order": 1,
+          "values": [
+            {
+              "key": "activites-physiques.marche.marche",
+              "label": "Marche",
+              "emoji": "🚶",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "km",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.velo",
+          "label": "Vélo",
+          "emoji": "🚴",
+          "order": 2,
+          "values": [
+            {
+              "key": "activites-physiques.velo.velo",
+              "label": "Vélo",
+              "emoji": "🚴",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "km",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.natation",
+          "label": "Natation",
+          "emoji": "🏊",
+          "order": 3,
+          "values": [
+            {
+              "key": "activites-physiques.natation.natation",
+              "label": "Natation",
+              "emoji": "🏊",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "m",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.randonnee",
+          "label": "Randonnée",
+          "emoji": "🥾",
+          "order": 4,
+          "values": [
+            {
+              "key": "activites-physiques.randonnee.randonnee",
+              "label": "Randonnée",
+              "emoji": "🥾",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "km",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.yoga",
+          "label": "Yoga",
+          "emoji": "🧘",
+          "order": 5,
+          "values": [
+            {
+              "key": "activites-physiques.yoga.yoga",
+              "label": "Yoga",
+              "emoji": "🧘",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.etirements",
+          "label": "Étirements",
+          "emoji": "🙆",
+          "order": 6,
+          "values": [
+            {
+              "key": "activites-physiques.etirements.etirements",
+              "label": "Étirements",
+              "emoji": "🙆",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.tennis-de-table",
+          "label": "Tennis de table",
+          "emoji": "🏓",
+          "order": 7,
+          "values": [
+            {
+              "key": "activites-physiques.tennis-de-table.tennis-de-table",
+              "label": "Tennis de table",
+              "emoji": "🏓",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.tennis",
+          "label": "Tennis",
+          "emoji": "🎾",
+          "order": 8,
+          "values": [
+            {
+              "key": "activites-physiques.tennis.tennis",
+              "label": "Tennis",
+              "emoji": "🎾",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.ski",
+          "label": "Ski",
+          "emoji": "⛷️",
+          "order": 9,
+          "values": [
+            {
+              "key": "activites-physiques.ski.ski",
+              "label": "Ski",
+              "emoji": "⛷️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.musculation",
+          "label": "Musculation",
+          "emoji": "🏋️",
+          "order": 10,
+          "values": [
+            {
+              "key": "activites-physiques.musculation.musculation",
+              "label": "Musculation",
+              "emoji": "🏋️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.sauna",
+          "label": "Sauna",
+          "emoji": "🧖",
+          "order": 11,
+          "values": [
+            {
+              "key": "activites-physiques.sauna.sauna",
+              "label": "Sauna",
+              "emoji": "🧖",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "activites-physiques.esport",
+          "label": "eSport",
+          "emoji": "🎮",
+          "order": 12,
+          "values": [
+            {
+              "key": "activites-physiques.esport.esport",
+              "label": "eSport",
+              "emoji": "🎮",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "loisirs-creatifs",
+      "label": "Loisirs créatifs",
+      "order": 5,
+      "categories": [
+        {
+          "key": "loisirs-creatifs.coloriage",
+          "label": "Coloriage",
+          "emoji": "🖍️",
+          "order": 1,
+          "values": [
+            {
+              "key": "loisirs-creatifs.coloriage.coloriage",
+              "label": "Coloriage",
+              "emoji": "🖍️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "loisirs-creatifs.dessin",
+          "label": "Dessin",
+          "emoji": "✏️",
+          "order": 2,
+          "values": [
+            {
+              "key": "loisirs-creatifs.dessin.dessin",
+              "label": "Dessin",
+              "emoji": "✏️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.peinture",
+          "label": "Peinture",
+          "emoji": "🎨",
+          "order": 3,
+          "values": [
+            {
+              "key": "loisirs-creatifs.peinture.peinture",
+              "label": "Peinture",
+              "emoji": "🎨",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.photographie",
+          "label": "Photographie",
+          "emoji": "📷",
+          "order": 4,
+          "values": [
+            {
+              "key": "loisirs-creatifs.photographie.photographie",
+              "label": "Photographie",
+              "emoji": "📷",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.ecriture",
+          "label": "Écriture",
+          "emoji": "✍️",
+          "order": 5,
+          "values": [
+            {
+              "key": "loisirs-creatifs.ecriture.ecriture",
+              "label": "Écriture",
+              "emoji": "✍️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.creation-graphique",
+          "label": "Création graphique",
+          "emoji": "🖼️",
+          "order": 6,
+          "values": [
+            {
+              "key": "loisirs-creatifs.creation-graphique.creation-graphique",
+              "label": "Création graphique",
+              "emoji": "🖼️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.creation-avec-l-ia",
+          "label": "Création avec l'IA",
+          "emoji": "🤖",
+          "order": 7,
+          "values": [
+            {
+              "key": "loisirs-creatifs.creation-avec-l-ia.creation-avec-l-ia",
+              "label": "Création avec l'IA",
+              "emoji": "🤖",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.montage-video",
+          "label": "Montage vidéo",
+          "emoji": "🎞️",
+          "order": 8,
+          "values": [
+            {
+              "key": "loisirs-creatifs.montage-video.montage-video",
+              "label": "Montage vidéo",
+              "emoji": "🎞️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.puzzle",
+          "label": "Puzzle",
+          "emoji": "🧩",
+          "order": 9,
+          "values": [
+            {
+              "key": "loisirs-creatifs.puzzle.puzzle",
+              "label": "Puzzle",
+              "emoji": "🧩",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.lego",
+          "label": "Lego",
+          "emoji": "🧱",
+          "order": 10,
+          "values": [
+            {
+              "key": "loisirs-creatifs.lego.lego",
+              "label": "Lego",
+              "emoji": "🧱",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "loisirs-creatifs.composition-musicale",
+          "label": "Composition musicale",
+          "emoji": "🎼",
+          "order": 11,
+          "values": [
+            {
+              "key": "loisirs-creatifs.composition-musicale.composition-musicale",
+              "label": "Composition musicale",
+              "emoji": "🎼",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "loisirs-creatifs.plante",
+          "label": "Plante",
+          "emoji": "🪴",
+          "order": 12,
+          "values": [
+            {
+              "key": "loisirs-creatifs.plante.plante",
+              "label": "Plante",
+              "emoji": "🪴",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "loisirs-creatifs.herbes-aromatiques",
+          "label": "Herbes aromatiques",
+          "emoji": "🌿",
+          "order": 13,
+          "values": [
+            {
+              "key": "loisirs-creatifs.herbes-aromatiques.herbes-aromatiques",
+              "label": "Herbes aromatiques",
+              "emoji": "🌿",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "culture-et-divertissement",
+      "label": "Culture et divertissement",
+      "order": 6,
+      "categories": [
+        {
+          "key": "culture-et-divertissement.piano",
+          "label": "Piano",
+          "emoji": "🎹",
+          "order": 1,
+          "values": [
+            {
+              "key": "culture-et-divertissement.piano.piano",
+              "label": "Piano",
+              "emoji": "🎹",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "culture-et-divertissement.ecoute-musicale",
+          "label": "Écoute musicale",
+          "emoji": "🎧",
+          "order": 2,
+          "values": [
+            {
+              "key": "culture-et-divertissement.ecoute-musicale.ecoute-musicale",
+              "label": "Écoute musicale",
+              "emoji": "🎧",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "culture-et-divertissement.lecture",
+          "label": "Lecture",
+          "emoji": "📚",
+          "order": 3,
+          "values": [
+            {
+              "key": "culture-et-divertissement.lecture.lecture",
+              "label": "Lecture",
+              "emoji": "📚",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "culture-et-divertissement.cinema",
+          "label": "Cinéma",
+          "emoji": "🎬",
+          "order": 4,
+          "values": [
+            {
+              "key": "culture-et-divertissement.cinema.cinema",
+              "label": "Cinéma",
+              "emoji": "🎬",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.serie-tv",
+          "label": "Série TV",
+          "emoji": "📺",
+          "order": 5,
+          "values": [
+            {
+              "key": "culture-et-divertissement.serie-tv.serie-tv",
+              "label": "Série TV",
+              "emoji": "📺",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.documentaire",
+          "label": "Documentaire",
+          "emoji": "📽️",
+          "order": 6,
+          "values": [
+            {
+              "key": "culture-et-divertissement.documentaire.documentaire",
+              "label": "Documentaire",
+              "emoji": "📽️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.television",
+          "label": "Télévision",
+          "emoji": "📺",
+          "order": 7,
+          "values": [
+            {
+              "key": "culture-et-divertissement.television.television",
+              "label": "Télévision",
+              "emoji": "📺",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.theatre",
+          "label": "Théâtre",
+          "emoji": "🎭",
+          "order": 8,
+          "values": [
+            {
+              "key": "culture-et-divertissement.theatre.theatre",
+              "label": "Théâtre",
+              "emoji": "🎭",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.concert",
+          "label": "Concert",
+          "emoji": "🎤",
+          "order": 9,
+          "values": [
+            {
+              "key": "culture-et-divertissement.concert.concert",
+              "label": "Concert",
+              "emoji": "🎤",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.musee",
+          "label": "Musée",
+          "emoji": "🏛️",
+          "order": 10,
+          "values": [
+            {
+              "key": "culture-et-divertissement.musee.musee",
+              "label": "Musée",
+              "emoji": "🏛️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.exposition",
+          "label": "Exposition",
+          "emoji": "🖼️",
+          "order": 11,
+          "values": [
+            {
+              "key": "culture-et-divertissement.exposition.exposition",
+              "label": "Exposition",
+              "emoji": "🖼️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.jeux-video",
+          "label": "Jeux vidéo",
+          "emoji": "🎮",
+          "order": 12,
+          "values": [
+            {
+              "key": "culture-et-divertissement.jeux-video.jeux-video",
+              "label": "Jeux vidéo",
+              "emoji": "🎮",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "culture-et-divertissement.echecs",
+          "label": "Échecs",
+          "emoji": "♟️",
+          "order": 13,
+          "values": [
+            {
+              "key": "culture-et-divertissement.echecs.echecs",
+              "label": "Échecs",
+              "emoji": "♟️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.jeux-de-societe",
+          "label": "Jeux de société",
+          "emoji": "🎲",
+          "order": 14,
+          "values": [
+            {
+              "key": "culture-et-divertissement.jeux-de-societe.jeux-de-societe",
+              "label": "Jeux de société",
+              "emoji": "🎲",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.jeux-de-reflexion",
+          "label": "Jeux de réflexion",
+          "emoji": "🧠",
+          "order": 15,
+          "values": [
+            {
+              "key": "culture-et-divertissement.jeux-de-reflexion.jeux-de-reflexion",
+              "label": "Jeux de réflexion",
+              "emoji": "🧠",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.podcast",
+          "label": "Podcast",
+          "emoji": "🎙️",
+          "order": 16,
+          "values": [
+            {
+              "key": "culture-et-divertissement.podcast.podcast",
+              "label": "Podcast",
+              "emoji": "🎙️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "culture-et-divertissement.spectacle",
+          "label": "Spectacle",
+          "emoji": "🎪",
+          "order": 17,
+          "values": [
+            {
+              "key": "culture-et-divertissement.spectacle.spectacle",
+              "label": "Spectacle",
+              "emoji": "🎪",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "travail-et-projets",
+      "label": "Travail et projets",
+      "order": 7,
+      "categories": [
+        {
+          "key": "travail-et-projets.travail",
+          "label": "Travail",
+          "emoji": "💼",
+          "order": 1,
+          "values": [
+            {
+              "key": "travail-et-projets.travail.travail",
+              "label": "Travail",
+              "emoji": "💼",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "travail-et-projets.teletravail",
+          "label": "Télétravail",
+          "emoji": "🏠",
+          "order": 2,
+          "values": [
+            {
+              "key": "travail-et-projets.teletravail.teletravail",
+              "label": "Télétravail",
+              "emoji": "🏠",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "travail-et-projets.bureau-sp",
+          "label": "Bureau SP",
+          "emoji": "🏢",
+          "order": 3,
+          "values": [
+            {
+              "key": "travail-et-projets.bureau-sp.bureau-sp",
+              "label": "Bureau SP",
+              "emoji": "🏢",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "travail-et-projets.bureau-gerland",
+          "label": "Bureau Gerland",
+          "emoji": "🏬",
+          "order": 4,
+          "values": [
+            {
+              "key": "travail-et-projets.bureau-gerland.bureau-gerland",
+              "label": "Bureau Gerland",
+              "emoji": "🏬",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "travail-et-projets.deplacement-pro",
+          "label": "Déplacement Pro",
+          "emoji": "🚆",
+          "order": 5,
+          "values": [
+            {
+              "key": "travail-et-projets.deplacement-pro.deplacement-pro",
+              "label": "Déplacement Pro",
+              "emoji": "🚆",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.reunion",
+          "label": "Réunion",
+          "emoji": "🤝",
+          "order": 6,
+          "values": [
+            {
+              "key": "travail-et-projets.reunion.reunion",
+              "label": "Réunion",
+              "emoji": "🤝",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.developpement",
+          "label": "Développement",
+          "emoji": "💻",
+          "order": 7,
+          "values": [
+            {
+              "key": "travail-et-projets.developpement.developpement",
+              "label": "Développement",
+              "emoji": "💻",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.correction-d-anomalies",
+          "label": "Correction d'anomalies",
+          "emoji": "🐞",
+          "order": 8,
+          "values": [
+            {
+              "key": "travail-et-projets.correction-d-anomalies.correction-d-anomalies",
+              "label": "Correction d'anomalies",
+              "emoji": "🐞",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.tests-et-recette",
+          "label": "Tests et recette",
+          "emoji": "🧪",
+          "order": 9,
+          "values": [
+            {
+              "key": "travail-et-projets.tests-et-recette.tests-et-recette",
+              "label": "Tests et recette",
+              "emoji": "🧪",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.conception-ui-ux",
+          "label": "Conception UI/UX",
+          "emoji": "🎨",
+          "order": 10,
+          "values": [
+            {
+              "key": "travail-et-projets.conception-ui-ux.conception-ui-ux",
+              "label": "Conception UI/UX",
+              "emoji": "🎨",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.specifications",
+          "label": "Spécifications",
+          "emoji": "📝",
+          "order": 11,
+          "values": [
+            {
+              "key": "travail-et-projets.specifications.specifications",
+              "label": "Spécifications",
+              "emoji": "📝",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.intelligence-artificielle",
+          "label": "Intelligence artificielle",
+          "emoji": "🤖",
+          "order": 12,
+          "values": [
+            {
+              "key": "travail-et-projets.intelligence-artificielle.intelligence-artificielle",
+              "label": "Intelligence artificielle",
+              "emoji": "🤖",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.planification",
+          "label": "Planification",
+          "emoji": "📋",
+          "order": 13,
+          "values": [
+            {
+              "key": "travail-et-projets.planification.planification",
+              "label": "Planification",
+              "emoji": "📋",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.bilan-de-projet",
+          "label": "Bilan de projet",
+          "emoji": "📊",
+          "order": 14,
+          "values": [
+            {
+              "key": "travail-et-projets.bilan-de-projet.bilan-de-projet",
+              "label": "Bilan de projet",
+              "emoji": "📊",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.documentation",
+          "label": "Documentation",
+          "emoji": "📖",
+          "order": 15,
+          "values": [
+            {
+              "key": "travail-et-projets.documentation.documentation",
+              "label": "Documentation",
+              "emoji": "📖",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.conges",
+          "label": "Congés",
+          "emoji": "🏖️",
+          "order": 16,
+          "values": [
+            {
+              "key": "travail-et-projets.conges.conges",
+              "label": "Congés",
+              "emoji": "🏖️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.rtt",
+          "label": "RTT",
+          "emoji": "📅",
+          "order": 17,
+          "values": [
+            {
+              "key": "travail-et-projets.rtt.rtt",
+              "label": "RTT",
+              "emoji": "📅",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "travail-et-projets.absence",
+          "label": "Absence",
+          "emoji": "🚫",
+          "order": 18,
+          "values": [
+            {
+              "key": "travail-et-projets.absence.absence",
+              "label": "Absence",
+              "emoji": "🚫",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "studiostefan",
+      "label": "StudioStefan",
+      "order": 8,
+      "categories": [
+        {
+          "key": "studiostefan.planification",
+          "label": "Planification",
+          "emoji": "📋",
+          "order": 1,
+          "values": [
+            {
+              "key": "studiostefan.planification.planification",
+              "label": "Planification",
+              "emoji": "📋",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.thesdupalais",
+          "label": "ThésDuPalais",
+          "emoji": "🍵",
+          "order": 2,
+          "values": [
+            {
+              "key": "studiostefan.thesdupalais.thesdupalais",
+              "label": "ThésDuPalais",
+              "emoji": "🍵",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.calcstudiopro",
+          "label": "CalcStudioPro",
+          "emoji": "🧮",
+          "order": 3,
+          "values": [
+            {
+              "key": "studiostefan.calcstudiopro.calcstudiopro",
+              "label": "CalcStudioPro",
+              "emoji": "🧮",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.lifestudio",
+          "label": "LifeStudio",
+          "emoji": "📆",
+          "order": 4,
+          "values": [
+            {
+              "key": "studiostefan.lifestudio.lifestudio",
+              "label": "LifeStudio",
+              "emoji": "📆",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.agentsia",
+          "label": "AgentsIA",
+          "emoji": "🤖",
+          "order": 5,
+          "values": [
+            {
+              "key": "studiostefan.agentsia.agentsia",
+              "label": "AgentsIA",
+              "emoji": "🤖",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.mathslabstudio",
+          "label": "MathsLabStudio",
+          "emoji": "📐",
+          "order": 6,
+          "values": [
+            {
+              "key": "studiostefan.mathslabstudio.mathslabstudio",
+              "label": "MathsLabStudio",
+              "emoji": "📐",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.pdfstudio",
+          "label": "PdfStudio",
+          "emoji": "📄",
+          "order": 7,
+          "values": [
+            {
+              "key": "studiostefan.pdfstudio.pdfstudio",
+              "label": "PdfStudio",
+              "emoji": "📄",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.jetmovie",
+          "label": "JetMovie",
+          "emoji": "🎬",
+          "order": 8,
+          "values": [
+            {
+              "key": "studiostefan.jetmovie.jetmovie",
+              "label": "JetMovie",
+              "emoji": "🎬",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.subtitlestudio",
+          "label": "SubtitleStudio",
+          "emoji": "💬",
+          "order": 9,
+          "values": [
+            {
+              "key": "studiostefan.subtitlestudio.subtitlestudio",
+              "label": "SubtitleStudio",
+              "emoji": "💬",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.music-m2s",
+          "label": "Music M2S",
+          "emoji": "🎹",
+          "order": 10,
+          "values": [
+            {
+              "key": "studiostefan.music-m2s.music-m2s",
+              "label": "Music M2S",
+              "emoji": "🎹",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.astrostudio",
+          "label": "AstroStudio",
+          "emoji": "🔮",
+          "order": 11,
+          "values": [
+            {
+              "key": "studiostefan.astrostudio.astrostudio",
+              "label": "AstroStudio",
+              "emoji": "🔮",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.mypoistudio",
+          "label": "MyPoiStudio",
+          "emoji": "📍",
+          "order": 12,
+          "values": [
+            {
+              "key": "studiostefan.mypoistudio.mypoistudio",
+              "label": "MyPoiStudio",
+              "emoji": "📍",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.chinesestudio",
+          "label": "ChineseStudio",
+          "emoji": "🀄",
+          "order": 13,
+          "values": [
+            {
+              "key": "studiostefan.chinesestudio.chinesestudio",
+              "label": "ChineseStudio",
+              "emoji": "🀄",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.neologism",
+          "label": "Neologism",
+          "emoji": "🔤",
+          "order": 14,
+          "values": [
+            {
+              "key": "studiostefan.neologism.neologism",
+              "label": "Neologism",
+              "emoji": "🔤",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.base-de-connaissances",
+          "label": "Base de connaissances",
+          "emoji": "🌍",
+          "order": 15,
+          "values": [
+            {
+              "key": "studiostefan.base-de-connaissances.base-de-connaissances",
+              "label": "Base de connaissances",
+              "emoji": "🌍",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.specstudio",
+          "label": "SpecStudio",
+          "emoji": "📑",
+          "order": 16,
+          "values": [
+            {
+              "key": "studiostefan.specstudio.specstudio",
+              "label": "SpecStudio",
+              "emoji": "📑",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "studiostefan.maintenance-technique",
+          "label": "Maintenance technique",
+          "emoji": "🛠️",
+          "order": 17,
+          "values": [
+            {
+              "key": "studiostefan.maintenance-technique.maintenance-technique",
+              "label": "Maintenance technique",
+              "emoji": "🛠️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "apprentissage",
+      "label": "Apprentissage",
+      "order": 9,
+      "categories": [
+        {
+          "key": "apprentissage.formation",
+          "label": "Formation",
+          "emoji": "🎓",
+          "order": 1,
+          "values": [
+            {
+              "key": "apprentissage.formation.formation",
+              "label": "Formation",
+              "emoji": "🎓",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.chinois",
+          "label": "Chinois",
+          "emoji": "🇨🇳",
+          "order": 2,
+          "values": [
+            {
+              "key": "apprentissage.chinois.chinois",
+              "label": "Chinois",
+              "emoji": "🇨🇳",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.anglais",
+          "label": "Anglais",
+          "emoji": "🇬🇧",
+          "order": 3,
+          "values": [
+            {
+              "key": "apprentissage.anglais.anglais",
+              "label": "Anglais",
+              "emoji": "🇬🇧",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.autres-langues",
+          "label": "Autres langues",
+          "emoji": "🗣️",
+          "order": 4,
+          "values": [
+            {
+              "key": "apprentissage.autres-langues.autres-langues",
+              "label": "Autres langues",
+              "emoji": "🗣️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.mathematiques",
+          "label": "Mathématiques",
+          "emoji": "📐",
+          "order": 5,
+          "values": [
+            {
+              "key": "apprentissage.mathematiques.mathematiques",
+              "label": "Mathématiques",
+              "emoji": "📐",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.sciences",
+          "label": "Sciences",
+          "emoji": "🔬",
+          "order": 6,
+          "values": [
+            {
+              "key": "apprentissage.sciences.sciences",
+              "label": "Sciences",
+              "emoji": "🔬",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.geographie",
+          "label": "Géographie",
+          "emoji": "🌍",
+          "order": 7,
+          "values": [
+            {
+              "key": "apprentissage.geographie.geographie",
+              "label": "Géographie",
+              "emoji": "🌍",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.histoire",
+          "label": "Histoire",
+          "emoji": "📜",
+          "order": 8,
+          "values": [
+            {
+              "key": "apprentissage.histoire.histoire",
+              "label": "Histoire",
+              "emoji": "📜",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.informatique",
+          "label": "Informatique",
+          "emoji": "💻",
+          "order": 9,
+          "values": [
+            {
+              "key": "apprentissage.informatique.informatique",
+              "label": "Informatique",
+              "emoji": "💻",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.intelligence-artificielle",
+          "label": "Intelligence artificielle",
+          "emoji": "🤖",
+          "order": 10,
+          "values": [
+            {
+              "key": "apprentissage.intelligence-artificielle.intelligence-artificielle",
+              "label": "Intelligence artificielle",
+              "emoji": "🤖",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.astronomie",
+          "label": "Astronomie",
+          "emoji": "🌌",
+          "order": 11,
+          "values": [
+            {
+              "key": "apprentissage.astronomie.astronomie",
+              "label": "Astronomie",
+              "emoji": "🌌",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.astrologie",
+          "label": "Astrologie",
+          "emoji": "🔮",
+          "order": 12,
+          "values": [
+            {
+              "key": "apprentissage.astrologie.astrologie",
+              "label": "Astrologie",
+              "emoji": "🔮",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.theorie-musicale",
+          "label": "Théorie musicale",
+          "emoji": "🎼",
+          "order": 13,
+          "values": [
+            {
+              "key": "apprentissage.theorie-musicale.theorie-musicale",
+              "label": "Théorie musicale",
+              "emoji": "🎼",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.connaissance-du-the",
+          "label": "Connaissance du thé",
+          "emoji": "🍵",
+          "order": 14,
+          "values": [
+            {
+              "key": "apprentissage.connaissance-du-the.connaissance-du-the",
+              "label": "Connaissance du thé",
+              "emoji": "🍵",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.culture-generale",
+          "label": "Culture générale",
+          "emoji": "🧠",
+          "order": 15,
+          "values": [
+            {
+              "key": "apprentissage.culture-generale.culture-generale",
+              "label": "Culture générale",
+              "emoji": "🧠",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.exercices-et-revisions",
+          "label": "Exercices et révisions",
+          "emoji": "📝",
+          "order": 16,
+          "values": [
+            {
+              "key": "apprentissage.exercices-et-revisions.exercices-et-revisions",
+              "label": "Exercices et révisions",
+              "emoji": "📝",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "apprentissage.espagnol",
+          "label": "Espagnol",
+          "emoji": "🇪🇸",
+          "order": 17,
+          "values": [
+            {
+              "key": "apprentissage.espagnol.espagnol",
+              "label": "Espagnol",
+              "emoji": "🇪🇸",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "alimentation",
+      "label": "Alimentation",
+      "order": 10,
+      "categories": [
+        {
+          "key": "alimentation.the",
+          "label": "Thé",
+          "emoji": "🍵",
+          "order": 1,
+          "values": [
+            {
+              "key": "alimentation.the.the",
+              "label": "Thé",
+              "emoji": "🍵",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.cafe",
+          "label": "Café",
+          "emoji": "☕",
+          "order": 2,
+          "values": [
+            {
+              "key": "alimentation.cafe.cafe",
+              "label": "Café",
+              "emoji": "☕",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.petit-dejeuner",
+          "label": "Petit-déjeuner",
+          "emoji": "🥐",
+          "order": 3,
+          "values": [
+            {
+              "key": "alimentation.petit-dejeuner.petit-dejeuner",
+              "label": "Petit-déjeuner",
+              "emoji": "🥐",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.dejeuner",
+          "label": "Déjeuner",
+          "emoji": "🍽️",
+          "order": 4,
+          "values": [
+            {
+              "key": "alimentation.dejeuner.dejeuner",
+              "label": "Déjeuner",
+              "emoji": "🍽️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.diner",
+          "label": "Dîner",
+          "emoji": "🥘",
+          "order": 5,
+          "values": [
+            {
+              "key": "alimentation.diner.diner",
+              "label": "Dîner",
+              "emoji": "🥘",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.collation",
+          "label": "Collation",
+          "emoji": "🍎",
+          "order": 6,
+          "values": [
+            {
+              "key": "alimentation.collation.collation",
+              "label": "Collation",
+              "emoji": "🍎",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.restaurant",
+          "label": "Restaurant",
+          "emoji": "🍴",
+          "order": 7,
+          "values": [
+            {
+              "key": "alimentation.restaurant.restaurant",
+              "label": "Restaurant",
+              "emoji": "🍴",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.repas-a-emporter",
+          "label": "Repas à emporter",
+          "emoji": "🥡",
+          "order": 8,
+          "values": [
+            {
+              "key": "alimentation.repas-a-emporter.repas-a-emporter",
+              "label": "Repas à emporter",
+              "emoji": "🥡",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.cuisine",
+          "label": "Cuisine",
+          "emoji": "👨‍🍳",
+          "order": 9,
+          "values": [
+            {
+              "key": "alimentation.cuisine.cuisine",
+              "label": "Cuisine",
+              "emoji": "👨‍🍳",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.repas-equilibre",
+          "label": "Repas équilibré",
+          "emoji": "🥗",
+          "order": 10,
+          "values": [
+            {
+              "key": "alimentation.repas-equilibre.repas-equilibre",
+              "label": "Repas équilibré",
+              "emoji": "🥗",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.patisserie",
+          "label": "Pâtisserie",
+          "emoji": "🍰",
+          "order": 11,
+          "values": [
+            {
+              "key": "alimentation.patisserie.patisserie",
+              "label": "Pâtisserie",
+              "emoji": "🍰",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.gourmandise",
+          "label": "Gourmandise",
+          "emoji": "🍫",
+          "order": 12,
+          "values": [
+            {
+              "key": "alimentation.gourmandise.gourmandise",
+              "label": "Gourmandise",
+              "emoji": "🍫",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "alimentation.hydratation",
+          "label": "Hydratation",
+          "emoji": "💧",
+          "order": 13,
+          "values": [
+            {
+              "key": "alimentation.hydratation.hydratation",
+              "label": "Hydratation",
+              "emoji": "💧",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "L",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "maison-et-quotidien",
+      "label": "Maison et quotidien",
+      "order": 11,
+      "categories": [
+        {
+          "key": "maison-et-quotidien.courses",
+          "label": "Courses",
+          "emoji": "🛒",
+          "order": 1,
+          "values": [
+            {
+              "key": "maison-et-quotidien.courses.courses",
+              "label": "Courses",
+              "emoji": "🛒",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.menage",
+          "label": "Ménage",
+          "emoji": "🧹",
+          "order": 2,
+          "values": [
+            {
+              "key": "maison-et-quotidien.menage.menage",
+              "label": "Ménage",
+              "emoji": "🧹",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.lessive",
+          "label": "Lessive",
+          "emoji": "🧺",
+          "order": 3,
+          "values": [
+            {
+              "key": "maison-et-quotidien.lessive.lessive",
+              "label": "Lessive",
+              "emoji": "🧺",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.repassage",
+          "label": "Repassage",
+          "emoji": "👕",
+          "order": 4,
+          "values": [
+            {
+              "key": "maison-et-quotidien.repassage.repassage",
+              "label": "Repassage",
+              "emoji": "👕",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.changement-des-draps",
+          "label": "Changement des draps",
+          "emoji": "🛏️",
+          "order": 5,
+          "values": [
+            {
+              "key": "maison-et-quotidien.changement-des-draps.changement-des-draps",
+              "label": "Changement des draps",
+              "emoji": "🛏️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.vaisselle",
+          "label": "Vaisselle",
+          "emoji": "🧽",
+          "order": 6,
+          "values": [
+            {
+              "key": "maison-et-quotidien.vaisselle.vaisselle",
+              "label": "Vaisselle",
+              "emoji": "🧽",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.bricolage",
+          "label": "Bricolage",
+          "emoji": "🛠️",
+          "order": 7,
+          "values": [
+            {
+              "key": "maison-et-quotidien.bricolage.bricolage",
+              "label": "Bricolage",
+              "emoji": "🛠️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.reparation",
+          "label": "Réparation",
+          "emoji": "🔧",
+          "order": 8,
+          "values": [
+            {
+              "key": "maison-et-quotidien.reparation.reparation",
+              "label": "Réparation",
+              "emoji": "🔧",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.reception-de-colis",
+          "label": "Réception de colis",
+          "emoji": "📦",
+          "order": 9,
+          "values": [
+            {
+              "key": "maison-et-quotidien.reception-de-colis.reception-de-colis",
+              "label": "Réception de colis",
+              "emoji": "📦",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.envoi-de-colis",
+          "label": "Envoi de colis",
+          "emoji": "📮",
+          "order": 10,
+          "values": [
+            {
+              "key": "maison-et-quotidien.envoi-de-colis.envoi-de-colis",
+              "label": "Envoi de colis",
+              "emoji": "📮",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.shopping",
+          "label": "Shopping",
+          "emoji": "🛍️",
+          "order": 11,
+          "values": [
+            {
+              "key": "maison-et-quotidien.shopping.shopping",
+              "label": "Shopping",
+              "emoji": "🛍️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.amenagement",
+          "label": "Aménagement",
+          "emoji": "🪑",
+          "order": 12,
+          "values": [
+            {
+              "key": "maison-et-quotidien.amenagement.amenagement",
+              "label": "Aménagement",
+              "emoji": "🪑",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.poubelles",
+          "label": "Poubelles",
+          "emoji": "🗑️",
+          "order": 13,
+          "values": [
+            {
+              "key": "maison-et-quotidien.poubelles.poubelles",
+              "label": "Poubelles",
+              "emoji": "🗑️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.entretien-du-logement",
+          "label": "Entretien du logement",
+          "emoji": "🧰",
+          "order": 14,
+          "values": [
+            {
+              "key": "maison-et-quotidien.entretien-du-logement.entretien-du-logement",
+              "label": "Entretien du logement",
+              "emoji": "🧰",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.rangement",
+          "label": "Rangement",
+          "emoji": "🗂️",
+          "order": 15,
+          "values": [
+            {
+              "key": "maison-et-quotidien.rangement.rangement",
+              "label": "Rangement",
+              "emoji": "🗂️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.jardinage",
+          "label": "Jardinage",
+          "emoji": "🌱",
+          "order": 16,
+          "values": [
+            {
+              "key": "maison-et-quotidien.jardinage.jardinage",
+              "label": "Jardinage",
+              "emoji": "🌱",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.litiere",
+          "label": "Litière",
+          "emoji": "🧹",
+          "order": 17,
+          "values": [
+            {
+              "key": "maison-et-quotidien.litiere.litiere",
+              "label": "Litière",
+              "emoji": "🧹",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "maison-et-quotidien.nourriture-asia",
+          "label": "Nourriture Asia",
+          "emoji": "🐱",
+          "order": 18,
+          "values": [
+            {
+              "key": "maison-et-quotidien.nourriture-asia.nourriture-asia",
+              "label": "Nourriture Asia",
+              "emoji": "🐱",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "soins-personnels",
+      "label": "Soins personnels",
+      "order": 12,
+      "categories": [
+        {
+          "key": "soins-personnels.coiffeur",
+          "label": "Coiffeur",
+          "emoji": "💇",
+          "order": 1,
+          "values": [
+            {
+              "key": "soins-personnels.coiffeur.coiffeur",
+              "label": "Coiffeur",
+              "emoji": "💇",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "soins-personnels.rasage",
+          "label": "Rasage",
+          "emoji": "🪒",
+          "order": 2,
+          "values": [
+            {
+              "key": "soins-personnels.rasage.rasage",
+              "label": "Rasage",
+              "emoji": "🪒",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "soins-personnels.massage",
+          "label": "Massage",
+          "emoji": "💆",
+          "order": 3,
+          "values": [
+            {
+              "key": "soins-personnels.massage.massage",
+              "label": "Massage",
+              "emoji": "💆",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "soins-personnels.bain",
+          "label": "Bain",
+          "emoji": "🛁",
+          "order": 4,
+          "values": [
+            {
+              "key": "soins-personnels.bain.bain",
+              "label": "Bain",
+              "emoji": "🛁",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "soins-personnels.douche",
+          "label": "Douche",
+          "emoji": "🚿",
+          "order": 5,
+          "values": [
+            {
+              "key": "soins-personnels.douche.douche",
+              "label": "Douche",
+              "emoji": "🚿",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "soins-personnels.soins-de-la-peau",
+          "label": "Soins de la peau",
+          "emoji": "🧴",
+          "order": 6,
+          "values": [
+            {
+              "key": "soins-personnels.soins-de-la-peau.soins-de-la-peau",
+              "label": "Soins de la peau",
+              "emoji": "🧴",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "soins-personnels.soins-des-pieds",
+          "label": "Soins des pieds",
+          "emoji": "🦶",
+          "order": 7,
+          "values": [
+            {
+              "key": "soins-personnels.soins-des-pieds.soins-des-pieds",
+              "label": "Soins des pieds",
+              "emoji": "🦶",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "soins-personnels.relaxation",
+          "label": "Relaxation",
+          "emoji": "🧘",
+          "order": 8,
+          "values": [
+            {
+              "key": "soins-personnels.relaxation.relaxation",
+              "label": "Relaxation",
+              "emoji": "🧘",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "soins-personnels.meditation",
+          "label": "Méditation",
+          "emoji": "🧘‍♂️",
+          "order": 9,
+          "values": [
+            {
+              "key": "soins-personnels.meditation.meditation",
+              "label": "Méditation",
+              "emoji": "🧘‍♂️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "soins-personnels.coherence-cardiaque",
+          "label": "Cohérence cardiaque",
+          "emoji": "🫀",
+          "order": 10,
+          "values": [
+            {
+              "key": "soins-personnels.coherence-cardiaque.coherence-cardiaque",
+              "label": "Cohérence cardiaque",
+              "emoji": "🫀",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "vie-sociale",
+      "label": "Vie sociale",
+      "order": 13,
+      "categories": [
+        {
+          "key": "vie-sociale.amis",
+          "label": "Amis",
+          "emoji": "👥",
+          "order": 1,
+          "values": [
+            {
+              "key": "vie-sociale.amis.amis",
+              "label": "Amis",
+              "emoji": "👥",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.famille",
+          "label": "Famille",
+          "emoji": "👪",
+          "order": 2,
+          "values": [
+            {
+              "key": "vie-sociale.famille.famille",
+              "label": "Famille",
+              "emoji": "👪",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.visite",
+          "label": "Visite",
+          "emoji": "🏡",
+          "order": 3,
+          "values": [
+            {
+              "key": "vie-sociale.visite.visite",
+              "label": "Visite",
+              "emoji": "🏡",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.invitation",
+          "label": "Invitation",
+          "emoji": "💌",
+          "order": 4,
+          "values": [
+            {
+              "key": "vie-sociale.invitation.invitation",
+              "label": "Invitation",
+              "emoji": "💌",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.appel-telephonique",
+          "label": "Appel téléphonique",
+          "emoji": "📞",
+          "order": 5,
+          "values": [
+            {
+              "key": "vie-sociale.appel-telephonique.appel-telephonique",
+              "label": "Appel téléphonique",
+              "emoji": "📞",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.appel-video",
+          "label": "Appel vidéo",
+          "emoji": "📹",
+          "order": 6,
+          "values": [
+            {
+              "key": "vie-sociale.appel-video.appel-video",
+              "label": "Appel vidéo",
+              "emoji": "📹",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.discussion",
+          "label": "Discussion",
+          "emoji": "💬",
+          "order": 7,
+          "values": [
+            {
+              "key": "vie-sociale.discussion.discussion",
+              "label": "Discussion",
+              "emoji": "💬",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.rencontre",
+          "label": "Rencontre",
+          "emoji": "🤝",
+          "order": 8,
+          "values": [
+            {
+              "key": "vie-sociale.rencontre.rencontre",
+              "label": "Rencontre",
+              "emoji": "🤝",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.soiree-entre-amis",
+          "label": "Soirée entre amis",
+          "emoji": "🎉",
+          "order": 9,
+          "values": [
+            {
+              "key": "vie-sociale.soiree-entre-amis.soiree-entre-amis",
+              "label": "Soirée entre amis",
+              "emoji": "🎉",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.repas-entre-amis",
+          "label": "Repas entre amis",
+          "emoji": "🍽️",
+          "order": 10,
+          "values": [
+            {
+              "key": "vie-sociale.repas-entre-amis.repas-entre-amis",
+              "label": "Repas entre amis",
+              "emoji": "🍽️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.soutien-et-entraide",
+          "label": "Soutien et entraide",
+          "emoji": "🫂",
+          "order": 11,
+          "values": [
+            {
+              "key": "vie-sociale.soutien-et-entraide.soutien-et-entraide",
+              "label": "Soutien et entraide",
+              "emoji": "🫂",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-sociale.rendez-vous-amoureux",
+          "label": "Rendez-vous amoureux",
+          "emoji": "❤️",
+          "order": 12,
+          "values": [
+            {
+              "key": "vie-sociale.rendez-vous-amoureux.rendez-vous-amoureux",
+              "label": "Rendez-vous amoureux",
+              "emoji": "❤️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "fetes-et-celebrations",
+      "label": "Fêtes et célébrations",
+      "order": 14,
+      "categories": [
+        {
+          "key": "fetes-et-celebrations.anniversaire",
+          "label": "Anniversaire",
+          "emoji": "🎂",
+          "order": 1,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.anniversaire.anniversaire",
+              "label": "Anniversaire",
+              "emoji": "🎂",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.fete-du-prenom",
+          "label": "Fête du prénom",
+          "emoji": "💐",
+          "order": 2,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.fete-du-prenom.fete-du-prenom",
+              "label": "Fête du prénom",
+              "emoji": "💐",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.noel",
+          "label": "Noël",
+          "emoji": "🎄",
+          "order": 3,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.noel.noel",
+              "label": "Noël",
+              "emoji": "🎄",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.nouvel-an",
+          "label": "Nouvel An",
+          "emoji": "🎆",
+          "order": 4,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.nouvel-an.nouvel-an",
+              "label": "Nouvel An",
+              "emoji": "🎆",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.paques",
+          "label": "Pâques",
+          "emoji": "🐣",
+          "order": 5,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.paques.paques",
+              "label": "Pâques",
+              "emoji": "🐣",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.nouvel-an-chinois",
+          "label": "Nouvel An chinois",
+          "emoji": "🧧",
+          "order": 6,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.nouvel-an-chinois.nouvel-an-chinois",
+              "label": "Nouvel An chinois",
+              "emoji": "🧧",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.halloween",
+          "label": "Halloween",
+          "emoji": "🎃",
+          "order": 7,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.halloween.halloween",
+              "label": "Halloween",
+              "emoji": "🎃",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.fete-nationale",
+          "label": "Fête nationale",
+          "emoji": "🇫🇷",
+          "order": 8,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.fete-nationale.fete-nationale",
+              "label": "Fête nationale",
+              "emoji": "🇫🇷",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.saint-valentin",
+          "label": "Saint-Valentin",
+          "emoji": "💝",
+          "order": 9,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.saint-valentin.saint-valentin",
+              "label": "Saint-Valentin",
+              "emoji": "💝",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.cadeau",
+          "label": "Cadeau",
+          "emoji": "🎁",
+          "order": 10,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.cadeau.cadeau",
+              "label": "Cadeau",
+              "emoji": "🎁",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.mariage",
+          "label": "Mariage",
+          "emoji": "💍",
+          "order": 11,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.mariage.mariage",
+              "label": "Mariage",
+              "emoji": "💍",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.celebration",
+          "label": "Célébration",
+          "emoji": "🥳",
+          "order": 12,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.celebration.celebration",
+              "label": "Célébration",
+              "emoji": "🥳",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.jour-ferie",
+          "label": "Jour férié",
+          "emoji": "📅",
+          "order": 13,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.jour-ferie.jour-ferie",
+              "label": "Jour férié",
+              "emoji": "📅",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "fetes-et-celebrations.commemoration",
+          "label": "Commémoration",
+          "emoji": "🕯️",
+          "order": 14,
+          "values": [
+            {
+              "key": "fetes-et-celebrations.commemoration.commemoration",
+              "label": "Commémoration",
+              "emoji": "🕯️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "deplacements",
+      "label": "Déplacements",
+      "order": 15,
+      "categories": [
+        {
+          "key": "deplacements.train",
+          "label": "Train",
+          "emoji": "🚆",
+          "order": 1,
+          "values": [
+            {
+              "key": "deplacements.train.train",
+              "label": "Train",
+              "emoji": "🚆",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.metro",
+          "label": "Métro",
+          "emoji": "🚇",
+          "order": 2,
+          "values": [
+            {
+              "key": "deplacements.metro.metro",
+              "label": "Métro",
+              "emoji": "🚇",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.tramway",
+          "label": "Tramway",
+          "emoji": "🚊",
+          "order": 3,
+          "values": [
+            {
+              "key": "deplacements.tramway.tramway",
+              "label": "Tramway",
+              "emoji": "🚊",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.bus",
+          "label": "Bus",
+          "emoji": "🚌",
+          "order": 4,
+          "values": [
+            {
+              "key": "deplacements.bus.bus",
+              "label": "Bus",
+              "emoji": "🚌",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.taxi-vtc",
+          "label": "Taxi / VTC",
+          "emoji": "🚕",
+          "order": 5,
+          "values": [
+            {
+              "key": "deplacements.taxi-vtc.taxi-vtc",
+              "label": "Taxi / VTC",
+              "emoji": "🚕",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.voiture-passager",
+          "label": "Voiture (passager)",
+          "emoji": "🚗",
+          "order": 6,
+          "values": [
+            {
+              "key": "deplacements.voiture-passager.voiture-passager",
+              "label": "Voiture (passager)",
+              "emoji": "🚗",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.trajet-a-pied",
+          "label": "Trajet à pied",
+          "emoji": "🚶",
+          "order": 7,
+          "values": [
+            {
+              "key": "deplacements.trajet-a-pied.trajet-a-pied",
+              "label": "Trajet à pied",
+              "emoji": "🚶",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.trajet-a-velo",
+          "label": "Trajet à vélo",
+          "emoji": "🚲",
+          "order": 8,
+          "values": [
+            {
+              "key": "deplacements.trajet-a-velo.trajet-a-velo",
+              "label": "Trajet à vélo",
+              "emoji": "🚲",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.avion",
+          "label": "Avion",
+          "emoji": "✈️",
+          "order": 9,
+          "values": [
+            {
+              "key": "deplacements.avion.avion",
+              "label": "Avion",
+              "emoji": "✈️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.bateau",
+          "label": "Bateau",
+          "emoji": "🚢",
+          "order": 10,
+          "values": [
+            {
+              "key": "deplacements.bateau.bateau",
+              "label": "Bateau",
+              "emoji": "🚢",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.reservation-de-transport",
+          "label": "Réservation de transport",
+          "emoji": "🎫",
+          "order": 11,
+          "values": [
+            {
+              "key": "deplacements.reservation-de-transport.reservation-de-transport",
+              "label": "Réservation de transport",
+              "emoji": "🎫",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "deplacements.retard-de-transport",
+          "label": "Retard de transport",
+          "emoji": "⏳",
+          "order": 12,
+          "values": [
+            {
+              "key": "deplacements.retard-de-transport.retard-de-transport",
+              "label": "Retard de transport",
+              "emoji": "⏳",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "voyages-et-vacances",
+      "label": "Voyages et vacances",
+      "order": 16,
+      "categories": [
+        {
+          "key": "voyages-et-vacances.vacances",
+          "label": "Vacances",
+          "emoji": "🏖️",
+          "order": 1,
+          "values": [
+            {
+              "key": "voyages-et-vacances.vacances.vacances",
+              "label": "Vacances",
+              "emoji": "🏖️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.hotel",
+          "label": "Hôtel",
+          "emoji": "🏨",
+          "order": 2,
+          "values": [
+            {
+              "key": "voyages-et-vacances.hotel.hotel",
+              "label": "Hôtel",
+              "emoji": "🏨",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.sejour",
+          "label": "Séjour",
+          "emoji": "🧳",
+          "order": 3,
+          "values": [
+            {
+              "key": "voyages-et-vacances.sejour.sejour",
+              "label": "Séjour",
+              "emoji": "🧳",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.excursion",
+          "label": "Excursion",
+          "emoji": "🗺️",
+          "order": 4,
+          "values": [
+            {
+              "key": "voyages-et-vacances.excursion.excursion",
+              "label": "Excursion",
+              "emoji": "🗺️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.visite-de-ville",
+          "label": "Visite de ville",
+          "emoji": "🏙️",
+          "order": 5,
+          "values": [
+            {
+              "key": "voyages-et-vacances.visite-de-ville.visite-de-ville",
+              "label": "Visite de ville",
+              "emoji": "🏙️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.visite-de-monument",
+          "label": "Visite de monument",
+          "emoji": "🏰",
+          "order": 6,
+          "values": [
+            {
+              "key": "voyages-et-vacances.visite-de-monument.visite-de-monument",
+              "label": "Visite de monument",
+              "emoji": "🏰",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.montagne",
+          "label": "Montagne",
+          "emoji": "🏔️",
+          "order": 7,
+          "values": [
+            {
+              "key": "voyages-et-vacances.montagne.montagne",
+              "label": "Montagne",
+              "emoji": "🏔️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.bord-de-mer",
+          "label": "Bord de mer",
+          "emoji": "🌊",
+          "order": 8,
+          "values": [
+            {
+              "key": "voyages-et-vacances.bord-de-mer.bord-de-mer",
+              "label": "Bord de mer",
+              "emoji": "🌊",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.campagne",
+          "label": "Campagne",
+          "emoji": "🌳",
+          "order": 9,
+          "values": [
+            {
+              "key": "voyages-et-vacances.campagne.campagne",
+              "label": "Campagne",
+              "emoji": "🌳",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.tourisme",
+          "label": "Tourisme",
+          "emoji": "📸",
+          "order": 10,
+          "values": [
+            {
+              "key": "voyages-et-vacances.tourisme.tourisme",
+              "label": "Tourisme",
+              "emoji": "📸",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.preparation-de-voyage",
+          "label": "Préparation de voyage",
+          "emoji": "🗓️",
+          "order": 11,
+          "values": [
+            {
+              "key": "voyages-et-vacances.preparation-de-voyage.preparation-de-voyage",
+              "label": "Préparation de voyage",
+              "emoji": "🗓️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.reservation",
+          "label": "Réservation",
+          "emoji": "🎫",
+          "order": 12,
+          "values": [
+            {
+              "key": "voyages-et-vacances.reservation.reservation",
+              "label": "Réservation",
+              "emoji": "🎫",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.arrivee",
+          "label": "Arrivée",
+          "emoji": "🛎️",
+          "order": 13,
+          "values": [
+            {
+              "key": "voyages-et-vacances.arrivee.arrivee",
+              "label": "Arrivée",
+              "emoji": "🛎️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "voyages-et-vacances.depart",
+          "label": "Départ",
+          "emoji": "👋",
+          "order": 14,
+          "values": [
+            {
+              "key": "voyages-et-vacances.depart.depart",
+              "label": "Départ",
+              "emoji": "👋",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "administratif-et-finances",
+      "label": "Administratif et finances",
+      "order": 17,
+      "categories": [
+        {
+          "key": "administratif-et-finances.banque",
+          "label": "Banque",
+          "emoji": "🏦",
+          "order": 1,
+          "values": [
+            {
+              "key": "administratif-et-finances.banque.banque",
+              "label": "Banque",
+              "emoji": "🏦",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.revenus",
+          "label": "Revenus",
+          "emoji": "💰",
+          "order": 2,
+          "values": [
+            {
+              "key": "administratif-et-finances.revenus.revenus",
+              "label": "Revenus",
+              "emoji": "💰",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "€",
+            "required": false
+          }
+        },
+        {
+          "key": "administratif-et-finances.paiement",
+          "label": "Paiement",
+          "emoji": "💳",
+          "order": 3,
+          "values": [
+            {
+              "key": "administratif-et-finances.paiement.paiement",
+              "label": "Paiement",
+              "emoji": "💳",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "€",
+            "required": false
+          }
+        },
+        {
+          "key": "administratif-et-finances.depense-exceptionnelle",
+          "label": "Dépense exceptionnelle",
+          "emoji": "💸",
+          "order": 4,
+          "values": [
+            {
+              "key": "administratif-et-finances.depense-exceptionnelle.depense-exceptionnelle",
+              "label": "Dépense exceptionnelle",
+              "emoji": "💸",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "€",
+            "required": false
+          }
+        },
+        {
+          "key": "administratif-et-finances.epargne",
+          "label": "Épargne",
+          "emoji": "📈",
+          "order": 5,
+          "values": [
+            {
+              "key": "administratif-et-finances.epargne.epargne",
+              "label": "Épargne",
+              "emoji": "📈",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "€",
+            "required": false
+          }
+        },
+        {
+          "key": "administratif-et-finances.gestion-du-budget",
+          "label": "Gestion du budget",
+          "emoji": "📊",
+          "order": 6,
+          "values": [
+            {
+              "key": "administratif-et-finances.gestion-du-budget.gestion-du-budget",
+              "label": "Gestion du budget",
+              "emoji": "📊",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.facture",
+          "label": "Facture",
+          "emoji": "🧾",
+          "order": 7,
+          "values": [
+            {
+              "key": "administratif-et-finances.facture.facture",
+              "label": "Facture",
+              "emoji": "🧾",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "€",
+            "required": false
+          }
+        },
+        {
+          "key": "administratif-et-finances.impots",
+          "label": "Impôts",
+          "emoji": "🏛️",
+          "order": 8,
+          "values": [
+            {
+              "key": "administratif-et-finances.impots.impots",
+              "label": "Impôts",
+              "emoji": "🏛️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.assurance",
+          "label": "Assurance",
+          "emoji": "🛡️",
+          "order": 9,
+          "values": [
+            {
+              "key": "administratif-et-finances.assurance.assurance",
+              "label": "Assurance",
+              "emoji": "🛡️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.mutuelle",
+          "label": "Mutuelle",
+          "emoji": "🏥",
+          "order": 10,
+          "values": [
+            {
+              "key": "administratif-et-finances.mutuelle.mutuelle",
+              "label": "Mutuelle",
+              "emoji": "🏥",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.demarche-administrative",
+          "label": "Démarche administrative",
+          "emoji": "📑",
+          "order": 11,
+          "values": [
+            {
+              "key": "administratif-et-finances.demarche-administrative.demarche-administrative",
+              "label": "Démarche administrative",
+              "emoji": "📑",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.courrier",
+          "label": "Courrier",
+          "emoji": "✉️",
+          "order": 12,
+          "values": [
+            {
+              "key": "administratif-et-finances.courrier.courrier",
+              "label": "Courrier",
+              "emoji": "✉️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.contrat",
+          "label": "Contrat",
+          "emoji": "🖊️",
+          "order": 13,
+          "values": [
+            {
+              "key": "administratif-et-finances.contrat.contrat",
+              "label": "Contrat",
+              "emoji": "🖊️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.abonnement",
+          "label": "Abonnement",
+          "emoji": "🔄",
+          "order": 14,
+          "values": [
+            {
+              "key": "administratif-et-finances.abonnement.abonnement",
+              "label": "Abonnement",
+              "emoji": "🔄",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.classement-administratif",
+          "label": "Classement administratif",
+          "emoji": "📁",
+          "order": 15,
+          "values": [
+            {
+              "key": "administratif-et-finances.classement-administratif.classement-administratif",
+              "label": "Classement administratif",
+              "emoji": "📁",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "administratif-et-finances.remboursement",
+          "label": "Remboursement",
+          "emoji": "💶",
+          "order": 16,
+          "values": [
+            {
+              "key": "administratif-et-finances.remboursement.remboursement",
+              "label": "Remboursement",
+              "emoji": "💶",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "€",
+            "required": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "animaux",
+      "label": "Animaux",
+      "order": 18,
+      "categories": [
+        {
+          "key": "animaux.veterinaire",
+          "label": "Vétérinaire",
+          "emoji": "🩺",
+          "order": 1,
+          "values": [
+            {
+              "key": "animaux.veterinaire.veterinaire",
+              "label": "Vétérinaire",
+              "emoji": "🩺",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.vaccination",
+          "label": "Vaccination",
+          "emoji": "💉",
+          "order": 2,
+          "values": [
+            {
+              "key": "animaux.vaccination.vaccination",
+              "label": "Vaccination",
+              "emoji": "💉",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.traitement",
+          "label": "Traitement",
+          "emoji": "💊",
+          "order": 3,
+          "values": [
+            {
+              "key": "animaux.traitement.traitement",
+              "label": "Traitement",
+              "emoji": "💊",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.sante-animale",
+          "label": "Santé animale",
+          "emoji": "🐱",
+          "order": 4,
+          "values": [
+            {
+              "key": "animaux.sante-animale.sante-animale",
+              "label": "Santé animale",
+              "emoji": "🐱",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.poids-animal",
+          "label": "Poids animal",
+          "emoji": "⚖️",
+          "order": 5,
+          "values": [
+            {
+              "key": "animaux.poids-animal.poids-animal",
+              "label": "Poids animal",
+              "emoji": "⚖️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "kg",
+            "required": false
+          }
+        },
+        {
+          "key": "animaux.brossage",
+          "label": "Brossage",
+          "emoji": "🪮",
+          "order": 6,
+          "values": [
+            {
+              "key": "animaux.brossage.brossage",
+              "label": "Brossage",
+              "emoji": "🪮",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.soins",
+          "label": "Soins",
+          "emoji": "🐾",
+          "order": 7,
+          "values": [
+            {
+              "key": "animaux.soins.soins",
+              "label": "Soins",
+              "emoji": "🐾",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.jeux",
+          "label": "Jeux",
+          "emoji": "🧸",
+          "order": 8,
+          "values": [
+            {
+              "key": "animaux.jeux.jeux",
+              "label": "Jeux",
+              "emoji": "🧸",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.moment-calin",
+          "label": "Moment câlin",
+          "emoji": "😻",
+          "order": 9,
+          "values": [
+            {
+              "key": "animaux.moment-calin.moment-calin",
+              "label": "Moment câlin",
+              "emoji": "😻",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.achats-pour-animaux",
+          "label": "Achats pour animaux",
+          "emoji": "📦",
+          "order": 10,
+          "values": [
+            {
+              "key": "animaux.achats-pour-animaux.achats-pour-animaux",
+              "label": "Achats pour animaux",
+              "emoji": "📦",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.garde-d-animaux",
+          "label": "Garde d'animaux",
+          "emoji": "🏡",
+          "order": 11,
+          "values": [
+            {
+              "key": "animaux.garde-d-animaux.garde-d-animaux",
+              "label": "Garde d'animaux",
+              "emoji": "🏡",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "animaux.anniversaire-animal",
+          "label": "Anniversaire animal",
+          "emoji": "🎂",
+          "order": 12,
+          "values": [
+            {
+              "key": "animaux.anniversaire-animal.anniversaire-animal",
+              "label": "Anniversaire animal",
+              "emoji": "🎂",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "meteo-et-nature",
+      "label": "Météo et nature",
+      "order": 19,
+      "categories": [
+        {
+          "key": "meteo-et-nature.ensoleille",
+          "label": "Ensoleillé",
+          "emoji": "☀️",
+          "order": 1,
+          "values": [
+            {
+              "key": "meteo-et-nature.ensoleille.ensoleille",
+              "label": "Ensoleillé",
+              "emoji": "☀️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.eclaircies",
+          "label": "Éclaircies",
+          "emoji": "🌤️",
+          "order": 2,
+          "values": [
+            {
+              "key": "meteo-et-nature.eclaircies.eclaircies",
+              "label": "Éclaircies",
+              "emoji": "🌤️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.couvert",
+          "label": "Couvert",
+          "emoji": "☁️",
+          "order": 3,
+          "values": [
+            {
+              "key": "meteo-et-nature.couvert.couvert",
+              "label": "Couvert",
+              "emoji": "☁️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.pluie",
+          "label": "Pluie",
+          "emoji": "🌧️",
+          "order": 4,
+          "values": [
+            {
+              "key": "meteo-et-nature.pluie.pluie",
+              "label": "Pluie",
+              "emoji": "🌧️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.orage",
+          "label": "Orage",
+          "emoji": "⛈️",
+          "order": 5,
+          "values": [
+            {
+              "key": "meteo-et-nature.orage.orage",
+              "label": "Orage",
+              "emoji": "⛈️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.neige",
+          "label": "Neige",
+          "emoji": "❄️",
+          "order": 6,
+          "values": [
+            {
+              "key": "meteo-et-nature.neige.neige",
+              "label": "Neige",
+              "emoji": "❄️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.brouillard",
+          "label": "Brouillard",
+          "emoji": "🌫️",
+          "order": 7,
+          "values": [
+            {
+              "key": "meteo-et-nature.brouillard.brouillard",
+              "label": "Brouillard",
+              "emoji": "🌫️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.vent-fort",
+          "label": "Vent fort",
+          "emoji": "💨",
+          "order": 8,
+          "values": [
+            {
+              "key": "meteo-et-nature.vent-fort.vent-fort",
+              "label": "Vent fort",
+              "emoji": "💨",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.forte-chaleur",
+          "label": "Forte chaleur",
+          "emoji": "🥵",
+          "order": 9,
+          "values": [
+            {
+              "key": "meteo-et-nature.forte-chaleur.forte-chaleur",
+              "label": "Forte chaleur",
+              "emoji": "🥵",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.grand-froid",
+          "label": "Grand froid",
+          "emoji": "🥶",
+          "order": 10,
+          "values": [
+            {
+              "key": "meteo-et-nature.grand-froid.grand-froid",
+              "label": "Grand froid",
+              "emoji": "🥶",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.temperature",
+          "label": "Température",
+          "emoji": "🌡️",
+          "order": 11,
+          "values": [
+            {
+              "key": "meteo-et-nature.temperature.temperature",
+              "label": "Température",
+              "emoji": "🌡️",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "decimal",
+            "unit": "°C",
+            "required": false
+          }
+        },
+        {
+          "key": "meteo-et-nature.arc-en-ciel",
+          "label": "Arc-en-ciel",
+          "emoji": "🌈",
+          "order": 12,
+          "values": [
+            {
+              "key": "meteo-et-nature.arc-en-ciel.arc-en-ciel",
+              "label": "Arc-en-ciel",
+              "emoji": "🌈",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.lever-du-soleil",
+          "label": "Lever du soleil",
+          "emoji": "🌅",
+          "order": 13,
+          "values": [
+            {
+              "key": "meteo-et-nature.lever-du-soleil.lever-du-soleil",
+              "label": "Lever du soleil",
+              "emoji": "🌅",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "meteo-et-nature.coucher-du-soleil",
+          "label": "Coucher du soleil",
+          "emoji": "🌇",
+          "order": 14,
+          "values": [
+            {
+              "key": "meteo-et-nature.coucher-du-soleil.coucher-du-soleil",
+              "label": "Coucher du soleil",
+              "emoji": "🌇",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "astronomie",
+      "label": "Astronomie",
+      "order": 20,
+      "categories": [
+        {
+          "key": "astronomie.phase-lunaire",
+          "label": "Phase lunaire",
+          "emoji": "🌑",
+          "order": 1,
+          "values": [
+            {
+              "key": "astronomie.phase-lunaire.nouvelle-lune",
+              "label": "Nouvelle Lune",
+              "emoji": "🌑",
+              "order": 1
+            },
+            {
+              "key": "astronomie.phase-lunaire.premier-croissant",
+              "label": "Premier croissant",
+              "emoji": "🌒",
+              "order": 2
+            },
+            {
+              "key": "astronomie.phase-lunaire.premier-quartier",
+              "label": "Premier quartier",
+              "emoji": "🌓",
+              "order": 3
+            },
+            {
+              "key": "astronomie.phase-lunaire.gibbeuse-croissante",
+              "label": "Gibbeuse croissante",
+              "emoji": "🌔",
+              "order": 4
+            },
+            {
+              "key": "astronomie.phase-lunaire.pleine-lune",
+              "label": "Pleine Lune",
+              "emoji": "🌕",
+              "order": 5
+            },
+            {
+              "key": "astronomie.phase-lunaire.gibbeuse-decroissante",
+              "label": "Gibbeuse décroissante",
+              "emoji": "🌖",
+              "order": 6
+            },
+            {
+              "key": "astronomie.phase-lunaire.dernier-quartier",
+              "label": "Dernier quartier",
+              "emoji": "🌗",
+              "order": 7
+            },
+            {
+              "key": "astronomie.phase-lunaire.dernier-croissant",
+              "label": "Dernier croissant",
+              "emoji": "🌘",
+              "order": 8
+            }
+          ],
+          "measure": null,
+          "systemRequired": true
+        },
+        {
+          "key": "astronomie.observation-de-la-lune",
+          "label": "Observation de la Lune",
+          "emoji": "🌙",
+          "order": 2,
+          "values": [
+            {
+              "key": "astronomie.observation-de-la-lune.observation-de-la-lune",
+              "label": "Observation de la Lune",
+              "emoji": "🌙",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.observation-planetaire",
+          "label": "Observation planétaire",
+          "emoji": "🪐",
+          "order": 3,
+          "values": [
+            {
+              "key": "astronomie.observation-planetaire.observation-planetaire",
+              "label": "Observation planétaire",
+              "emoji": "🪐",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.observation-des-etoiles",
+          "label": "Observation des étoiles",
+          "emoji": "⭐",
+          "order": 4,
+          "values": [
+            {
+              "key": "astronomie.observation-des-etoiles.observation-des-etoiles",
+              "label": "Observation des étoiles",
+              "emoji": "⭐",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.etoiles-filantes",
+          "label": "Étoiles filantes",
+          "emoji": "☄️",
+          "order": 5,
+          "values": [
+            {
+              "key": "astronomie.etoiles-filantes.etoiles-filantes",
+              "label": "Étoiles filantes",
+              "emoji": "☄️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.observation-du-ciel",
+          "label": "Observation du ciel",
+          "emoji": "🌌",
+          "order": 6,
+          "values": [
+            {
+              "key": "astronomie.observation-du-ciel.observation-du-ciel",
+              "label": "Observation du ciel",
+              "emoji": "🌌",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.observation-au-telescope",
+          "label": "Observation au télescope",
+          "emoji": "🔭",
+          "order": 7,
+          "values": [
+            {
+              "key": "astronomie.observation-au-telescope.observation-au-telescope",
+              "label": "Observation au télescope",
+              "emoji": "🔭",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.eclipse-lunaire",
+          "label": "Éclipse lunaire",
+          "emoji": "🌘",
+          "order": 8,
+          "values": [
+            {
+              "key": "astronomie.eclipse-lunaire.eclipse-lunaire",
+              "label": "Éclipse lunaire",
+              "emoji": "🌘",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.eclipse-solaire",
+          "label": "Éclipse solaire",
+          "emoji": "🌒",
+          "order": 9,
+          "values": [
+            {
+              "key": "astronomie.eclipse-solaire.eclipse-solaire",
+              "label": "Éclipse solaire",
+              "emoji": "🌒",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.passage-de-l-iss",
+          "label": "Passage de l'ISS",
+          "emoji": "🛰️",
+          "order": 10,
+          "values": [
+            {
+              "key": "astronomie.passage-de-l-iss.passage-de-l-iss",
+              "label": "Passage de l'ISS",
+              "emoji": "🛰️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.solstice",
+          "label": "Solstice",
+          "emoji": "🌞",
+          "order": 11,
+          "values": [
+            {
+              "key": "astronomie.solstice.solstice",
+              "label": "Solstice",
+              "emoji": "🌞",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.equinoxe",
+          "label": "Équinoxe",
+          "emoji": "🍂",
+          "order": 12,
+          "values": [
+            {
+              "key": "astronomie.equinoxe.equinoxe",
+              "label": "Équinoxe",
+              "emoji": "🍂",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "astronomie.conjonction-planetaire",
+          "label": "Conjonction planétaire",
+          "emoji": "✨",
+          "order": 13,
+          "values": [
+            {
+              "key": "astronomie.conjonction-planetaire.conjonction-planetaire",
+              "label": "Conjonction planétaire",
+              "emoji": "✨",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "vie-numerique",
+      "label": "Vie numérique",
+      "order": 21,
+      "categories": [
+        {
+          "key": "vie-numerique.temps-d-ecran",
+          "label": "Temps d'écran",
+          "emoji": "📱",
+          "order": 1,
+          "values": [
+            {
+              "key": "vie-numerique.temps-d-ecran.temps-d-ecran",
+              "label": "Temps d'écran",
+              "emoji": "📱",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          },
+          "futureValuePolicy": "Seuils configurables et emojis associés lors du lot source automatique; conserver les valeurs système existantes."
+        },
+        {
+          "key": "vie-numerique.temps-sur-ordinateur",
+          "label": "Temps sur ordinateur",
+          "emoji": "💻",
+          "order": 2,
+          "values": [
+            {
+              "key": "vie-numerique.temps-sur-ordinateur.temps-sur-ordinateur",
+              "label": "Temps sur ordinateur",
+              "emoji": "💻",
+              "order": 1
+            }
+          ],
+          "measure": {
+            "type": "duration",
+            "unit": "min",
+            "displayFormat": "H:MM",
+            "required": false
+          }
+        },
+        {
+          "key": "vie-numerique.navigation-internet",
+          "label": "Navigation Internet",
+          "emoji": "🌐",
+          "order": 3,
+          "values": [
+            {
+              "key": "vie-numerique.navigation-internet.navigation-internet",
+              "label": "Navigation Internet",
+              "emoji": "🌐",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.messagerie",
+          "label": "Messagerie",
+          "emoji": "💬",
+          "order": 4,
+          "values": [
+            {
+              "key": "vie-numerique.messagerie.messagerie",
+              "label": "Messagerie",
+              "emoji": "💬",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.courrier-electronique",
+          "label": "Courrier électronique",
+          "emoji": "📧",
+          "order": 5,
+          "values": [
+            {
+              "key": "vie-numerique.courrier-electronique.courrier-electronique",
+              "label": "Courrier électronique",
+              "emoji": "📧",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.reseaux-sociaux",
+          "label": "Réseaux sociaux",
+          "emoji": "👥",
+          "order": 6,
+          "values": [
+            {
+              "key": "vie-numerique.reseaux-sociaux.reseaux-sociaux",
+              "label": "Réseaux sociaux",
+              "emoji": "👥",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.conversations-avec-l-ia",
+          "label": "Conversations avec l'IA",
+          "emoji": "🤖",
+          "order": 7,
+          "values": [
+            {
+              "key": "vie-numerique.conversations-avec-l-ia.conversations-avec-l-ia",
+              "label": "Conversations avec l'IA",
+              "emoji": "🤖",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.installation-d-application",
+          "label": "Installation d'application",
+          "emoji": "📲",
+          "order": 8,
+          "values": [
+            {
+              "key": "vie-numerique.installation-d-application.installation-d-application",
+              "label": "Installation d'application",
+              "emoji": "📲",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.mise-a-jour",
+          "label": "Mise à jour",
+          "emoji": "🔄",
+          "order": 9,
+          "values": [
+            {
+              "key": "vie-numerique.mise-a-jour.mise-a-jour",
+              "label": "Mise à jour",
+              "emoji": "🔄",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.sauvegarde",
+          "label": "Sauvegarde",
+          "emoji": "💾",
+          "order": 10,
+          "values": [
+            {
+              "key": "vie-numerique.sauvegarde.sauvegarde",
+              "label": "Sauvegarde",
+              "emoji": "💾",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.nettoyage-numerique",
+          "label": "Nettoyage numérique",
+          "emoji": "🗑️",
+          "order": 11,
+          "values": [
+            {
+              "key": "vie-numerique.nettoyage-numerique.nettoyage-numerique",
+              "label": "Nettoyage numérique",
+              "emoji": "🗑️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "vie-numerique.configuration",
+          "label": "Configuration",
+          "emoji": "⚙️",
+          "order": 12,
+          "values": [
+            {
+              "key": "vie-numerique.configuration.configuration",
+              "label": "Configuration",
+              "emoji": "⚙️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    },
+    {
+      "key": "autre",
+      "label": "Autre",
+      "order": 22,
+      "categories": [
+        {
+          "key": "autre.autre",
+          "label": "Autre",
+          "emoji": "📌",
+          "order": 1,
+          "values": [
+            {
+              "key": "autre.autre.autre",
+              "label": "Autre",
+              "emoji": "📌",
+              "order": 1
+            }
+          ],
+          "measure": null,
+          "systemRequired": true
+        },
+        {
+          "key": "autre.idee",
+          "label": "Idée",
+          "emoji": "💡",
+          "order": 2,
+          "values": [
+            {
+              "key": "autre.idee.idee",
+              "label": "Idée",
+              "emoji": "💡",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "autre.imprevu",
+          "label": "Imprévu",
+          "emoji": "⚠️",
+          "order": 3,
+          "values": [
+            {
+              "key": "autre.imprevu.imprevu",
+              "label": "Imprévu",
+              "emoji": "⚠️",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "autre.evenement-important",
+          "label": "Événement important",
+          "emoji": "❗",
+          "order": 4,
+          "values": [
+            {
+              "key": "autre.evenement-important.evenement-important",
+              "label": "Événement important",
+              "emoji": "❗",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "autre.objectif",
+          "label": "Objectif",
+          "emoji": "🎯",
+          "order": 5,
+          "values": [
+            {
+              "key": "autre.objectif.objectif",
+              "label": "Objectif",
+              "emoji": "🎯",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "autre.reussite",
+          "label": "Réussite",
+          "emoji": "🏆",
+          "order": 6,
+          "values": [
+            {
+              "key": "autre.reussite.reussite",
+              "label": "Réussite",
+              "emoji": "🏆",
+              "order": 1
+            }
+          ],
+          "measure": null
+        },
+        {
+          "key": "autre.souvenir",
+          "label": "Souvenir",
+          "emoji": "💭",
+          "order": 7,
+          "values": [
+            {
+              "key": "autre.souvenir.souvenir",
+              "label": "Souvenir",
+              "emoji": "💭",
+              "order": 1
+            }
+          ],
+          "measure": null
+        }
+      ]
+    }
+  ]
+}

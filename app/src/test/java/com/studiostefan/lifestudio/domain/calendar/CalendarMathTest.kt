@@ -82,6 +82,19 @@ class CalendarMathTest {
         assertEquals(listOf("7", "8", "1", "2", "3", "4", "5", "6"), visible.map { it.id })
         assertEquals(6, CalendarEventRules.visibleEmojiEvents(visible).size)
         assertEquals(2, CalendarEventRules.overflowCount(visible))
+        assertEquals(8, CalendarEventRules.visibleEmojiEvents(visible, 9).size)
+        assertEquals(0, CalendarEventRules.overflowCount(visible, 9))
+        assertEquals(2, CalendarEventRules.overflowCount(visible, 6))
+    }
+
+    @Test fun monthEmojiCapacityUsesMeasuredCellHeightAndOverflowFollowsCapacity() {
+        assertEquals(6, MonthEmojiCapacity.forAvailableHeightDp(59.9f))
+        assertEquals(9, MonthEmojiCapacity.forAvailableHeightDp(60f))
+        assertEquals(6, CalendarEventRules.visibleEmojiCount(9, 6))
+        assertEquals(9, CalendarEventRules.visibleEmojiCount(9, 9))
+        assertEquals(3, CalendarEventRules.overflowCount(9, 6))
+        assertEquals(0, CalendarEventRules.overflowCount(9, 9))
+        assertEquals(1, CalendarEventRules.overflowCount(10, 9))
     }
 
     @Test fun taskStateSetContainsTheThreeSupportedStatesOnly() {

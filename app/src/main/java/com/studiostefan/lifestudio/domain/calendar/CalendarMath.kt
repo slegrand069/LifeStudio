@@ -9,6 +9,6 @@ object CalendarMath {
  fun monthCells(date:LocalDate):List<LocalDate>{val start=weekStart(monthStart(date));val end=date.with(TemporalAdjusters.lastDayOfMonth());val rows=((java.time.temporal.ChronoUnit.DAYS.between(start,end)+1+6)/7).toInt();return (0 until rows*7).map{start.plusDays(it.toLong())}}
  fun previous(date:LocalDate,tab:String)=when(tab){"DAY"->date.minusDays(1);"WEEK"->date.minusWeeks(1);else->date.minusMonths(1)}
  fun next(date:LocalDate,tab:String)=when(tab){"DAY"->date.plusDays(1);"WEEK"->date.plusWeeks(1);else->date.plusMonths(1)}
- fun visibleEmojiCount(size:Int)=minOf(size,6)
- fun overflowCount(size:Int)=maxOf(0,size-6)
+ fun visibleEmojiCount(size:Int,capacity:Int=6)=minOf(size,capacity.coerceIn(0,9))
+ fun overflowCount(size:Int,capacity:Int=6)=maxOf(0,size-capacity.coerceIn(0,9))
 }

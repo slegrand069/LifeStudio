@@ -12,7 +12,32 @@ Le lot couvre le socle Android, le Design System Compose fondé sur FIGMA01, la 
 
 | Référence | Point | Traitement prévu | Échéance / condition |
 |---|---|---|---|
-| TECH-TEST01 | Difficultés d’exécution des tests instrumentés liées à ADB. Non bloquant pour la clôture LIFE01. | Résoudre dans le chantier transversal TECH-TEST01 et rétablir l’exécution instrumentée. | Chantier transversal, selon son plan. |
+| TECH-TEST01 | Isolation des appareils pour les tests instrumentés ADB. Le 8 décembre 2026, `connectedDebugAndroidTest` a sélectionné aussi le Xiaomi malgré le serial injecté ; les tests n’ont pas tous passé sur cet appareil et, à l’issue du run, ADB ne trouvait plus le paquet LifeStudio. Aucune commande d’effacement/réinitialisation n’a été lancée ; la présence de la base privée n’a pas pu être vérifiée. Stefan a confirmé que les données de développement du Xiaomi n’étaient pas importantes, puis a validé la recette finale à 100 %. | Isoler strictement le device de test, vérifier la cible avant installation/désinstallation et empêcher tout test automatique sur un appareil personnel connecté. | Chantier transversal, avant le prochain test instrumenté sur appareil personnel. |
 | LIFE-TECH01 | Calcul complet des jours fériés mobiles et régionaux. | Étendre le calcul des jours fériés au-delà des dates fixes actuellement prises en charge. | À traiter avant la livraison V1. |
 
 Aucune fonctionnalité LIFE02 n’est ouverte par cette clôture. Les arbitrages D01 à D15 du modèle de données restent suivis progressivement dans les lots concernés.
+
+## LIFE02A — Gestion des événements non récurrents
+
+**Statut : clôturé le 8 décembre 2026.** Stefan a validé définitivement la recette fonctionnelle et graphique sur Xiaomi pour LIFE02A, LIFE02A.1 et LIFE02A.2 ; Gepetto a approuvé la clôture. L’accès effectif à FIGMA02 a été utilisé pour l’implémentation. Le socle LIFE01 est conservé ; les évolutions Room ont été réalisées par migrations additives non destructives. Le commit de clôture est `feat: LIFE02A - Event management and complete category catalog`, avec le tag local `0.2.0`.
+
+**Qualification Gepetto initiale du référentiel : GO pour la recette Xiaomi.** À cette étape, les 21 familles et les 25 catégories vérifiables étaient présentes ; les compteurs suivaient les lignes de catégorie réelles en base, hors filtre de recherche. Les tests JVM (19) et instrumentés (7) étaient réussis. Cette qualification initiale autorisait la recette sans valoir clôture ; le référentiel a ensuite été remplacé dans LIFE02A.1.
+
+Le périmètre ouvert comprend le référentiel initial, les sélecteurs catégorie/emoji, le formulaire, la consultation détaillée et le cycle de vie des événements non récurrents. Les choix d’implémentation LIFE02A relatifs à D01–D04 sont consignés dans `LifeStudio_LIFE02A_Decisions_Techniques.md`. D05–D14 et les fonctions LIFE02B restent exclus ; D15 reprend l’orientation portrait V1.
+
+La liste des familles, catégories et la provenance du catalogue Unicode sont consignées dans `LifeStudio_LIFE02A_Catalogue_Initial.md`. Les valeurs proposées par l’implémentation pour les catégories dont les libellés/valeurs n’étaient pas visibles dans les cadres FIGMA02 consultés y sont signalées comme provisoires.
+
+**Arbitrage Gepetto :** le total de 74 catégories affiché à titre illustratif dans FIGMA02 n’est pas une exigence. Le blocage relatif aux 49 libellés supposés manquants est levé. Le seed vérifiable de 25 catégories est conservé sans enrichissement artificiel ; les compteurs sont issus des catégories réellement présentes en base, et les 21 familles restent visibles, y compris à zéro catégorie. Le référentiel pourra être complété avant la livraison V1.
+
+
+## LIFE02A.1 — corrections de recette et référentiel
+
+État : **clôturé le 8 décembre 2026** dans LIFE02A après validation fonctionnelle et graphique finale par Stefan et approbation de Gepetto. Le référentiel JSON fourni est validé à 22 familles, 311 catégories, 20 catégories multi-valeurs et 86 mesures ; une copie hors ligne est intégrée aux assets. Les catégories/valeurs initiales sont semées de façon idempotente dans les bases personnelle et de démonstration. Le schéma Room passe de v2 à v3 par migration additive. Aucune migration destructive ni réinitialisation de base n’a été implémentée.
+
+Corrections codées : sélecteur sobre sans cards individuelles, familles repliées, dialogue depuis les familles vides, conservation du brouillon de catégorie lors du choix ou de l’annulation des emojis, retour après création avec famille déployée et catégorie sélectionnée, navigation semaine/mois vers Jour, cellules mensuelles alignées, insets système, mesures pilotées par catégorie et durées H:MM en minutes. Les fixtures de démonstration utilisent le catalogue validé ; leurs anciens événements ont été reclassés sans suppression de leur contenu. La base personnelle reste séparée et préservée.
+
+**Vérifications LIFE02A.1 :** tests JVM réussis (22) ; tests instrumentés réussis (12/12) sur Pixel_8_Pro (Android 17), dont le test Compose de brouillon et le test Room de collision utilisateur ; `assembleDebug` réussi. Le parcours a également été exercé manuellement : le nom et la famille restent présents au retour du sélecteur d’emojis et aucune catégorie n’est créée à l’annulation. Six captures réelles de l’application, en clair et sombre pour Jour, Semaine et Mois, sont disponibles dans `docs/captures/LIFE02A1/`. L’APK se trouve dans `app/build/outputs/apk/debug/app-debug.apk`.
+
+**Résolution :** le premier lancement de recette sur Xiaomi avait révélé une collision entre la catégorie personnelle « Anniversaire » et le catalogue ; le seed ignore uniquement l’entrée en conflit, conserve la catégorie et ses relations et poursuit l’initialisation. Le correctif et les évolutions LIFE02A.1 ont ensuite été validés par Stefan dans la recette Xiaomi définitive du 8 décembre 2026.
+
+**Vérifications LIFE02A.2 et clôture :** saisie numérique Heures/Minutes, grille catégorie à cinq colonnes à 360/393 dp et six à partir de 432 dp, libellés courts d’affichage sans changement des libellés stockés, capacité mensuelle de six ou neuf emojis selon la hauteur mesurée. Aucun changement de schéma Room n’a été nécessaire pour les durées. Tests JVM finaux réussis (27/27), tests instrumentés finaux réussis (14/14) sur Pixel_8_Pro (Android 17), compilation et APK debug réussis. La suite instrumentée a aussi été exécutée par erreur sur le Xiaomi lors d’un lancement Gradle multi-appareils ; cet incident est suivi dans TECH-TEST01. Stefan a ensuite confirmé que les données de développement n’étaient pas importantes et a validé la recette Xiaomi finale à 100 %.

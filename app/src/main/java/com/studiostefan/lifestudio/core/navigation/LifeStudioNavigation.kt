@@ -3,6 +3,11 @@ package com.studiostefan.lifestudio.core.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
@@ -16,21 +21,25 @@ import androidx.navigation.compose.rememberNavController
 import com.studiostefan.lifestudio.core.data.*
 import com.studiostefan.lifestudio.feature.calendar.CalendarScreen
 import com.studiostefan.lifestudio.feature.calendar.CalendarViewModel
+import com.studiostefan.lifestudio.feature.events.EventFormScreen
+import com.studiostefan.lifestudio.feature.events.CategoryPickerScreen
+import com.studiostefan.lifestudio.feature.events.EmojiPickerScreen
 
 @Composable fun LifeStudioNavigation(vm:CalendarViewModel,prefs:UserPreferences){
  val nav=rememberNavController()
- NavHost(navController=nav,startDestination="calendar"){
-  composable("calendar"){CalendarScreen(vm,prefs){route->nav.navigate(route)}}
+ NavHost(navController=nav,startDestination="calendar",modifier=Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))){
+  composable("calendar"){CalendarScreen(vm,prefs){route->when(route){"event-create"->{vm.beginCreate();nav.navigate("event-form")};else->nav.navigate(route)}}}
   composable("settings"){SettingsDestination(prefs,vm){nav.popBackStack()}}
-  composable("event-create"){PlaceholderDestination("Créer un événement"){nav.popBackStack()}}
+  composable("event-form"){EventFormScreen(vm,if(vm.draft.value.editingId==null)"Nouvel événement" else "Modifier l’événement",onBack={nav.popBackStack()},onCategories={nav.navigate("category-picker")},onSaved={nav.navigate("calendar"){popUpTo("calendar"){inclusive=false};launchSingleTop=true}})}
+  composable("category-picker"){CategoryPickerScreen(vm,onBack={nav.popBackStack()},onChooseEmoji={nav.navigate("emoji-picker")})}
+  composable("emoji-picker"){EmojiPickerScreen(vm,onBack={nav.popBackStack()},onSelected={nav.popBackStack()})}
   composable("daily-review"){PlaceholderDestination("Bilan quotidien"){nav.popBackStack()}}
   composable("notes"){PlaceholderDestination("Notes Markdown"){nav.popBackStack()}}
  }
 }
-
 @Composable private fun SettingsDestination(prefs:UserPreferences,vm:CalendarViewModel,onBack:()->Unit){
  Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)){
-  Row(Modifier.fillMaxWidth().height(80.dp).background(androidx.compose.ui.graphics.Color(0xFF395979)).padding(top=24.dp,start=8.dp,end=16.dp),verticalAlignment=Alignment.CenterVertically){IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Retour",tint=androidx.compose.ui.graphics.Color.White)};Text("Paramètres",style=MaterialTheme.typography.titleLarge,color=androidx.compose.ui.graphics.Color.White)}
+  Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFF395979)).windowInsetsPadding(WindowInsets.statusBars).height(56.dp).padding(start=8.dp,end=16.dp),verticalAlignment=Alignment.CenterVertically){IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Retour",tint=androidx.compose.ui.graphics.Color.White)};Text("Paramètres",style=MaterialTheme.typography.titleLarge,color=androidx.compose.ui.graphics.Color.White)}
   Text("Thème",Modifier.padding(start=16.dp,top=24.dp,bottom=8.dp),style=MaterialTheme.typography.titleMedium)
   ThemeChoice.entries.forEach{choice->Row(Modifier.fillMaxWidth().clickable{vm.setTheme(choice)}.padding(horizontal=16.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(selected=prefs.theme==choice,onClick={vm.setTheme(choice)});Text(when(choice){ThemeChoice.LIGHT->"Clair";ThemeChoice.DARK->"Sombre";ThemeChoice.SYSTEM->"Automatique selon Android"})}}
   HorizontalDivider(Modifier.padding(vertical=12.dp))
@@ -40,7 +49,7 @@ import com.studiostefan.lifestudio.feature.calendar.CalendarViewModel
 
 @Composable private fun PlaceholderDestination(title:String,onBack:()->Unit){
  Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)){
-  Row(Modifier.fillMaxWidth().height(80.dp).background(androidx.compose.ui.graphics.Color(0xFF395979)).padding(top=24.dp,start=8.dp,end=16.dp),verticalAlignment=Alignment.CenterVertically){IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Retour",tint=androidx.compose.ui.graphics.Color.White)};Text(title,style=MaterialTheme.typography.titleLarge,color=androidx.compose.ui.graphics.Color.White)}
+  Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFF395979)).windowInsetsPadding(WindowInsets.statusBars).height(56.dp).padding(start=8.dp,end=16.dp),verticalAlignment=Alignment.CenterVertically){IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Retour",tint=androidx.compose.ui.graphics.Color.White)};Text(title,style=MaterialTheme.typography.titleLarge,color=androidx.compose.ui.graphics.Color.White)}
   Box(Modifier.fillMaxSize().padding(24.dp),contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){Text("Fonctionnalité provisoire",style=MaterialTheme.typography.titleMedium);Text("Cette destination sera détaillée dans un lot ultérieur.",Modifier.padding(top=8.dp),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurface.copy(.68f));Text("Retour",Modifier.padding(top=24.dp).clickable(onClick=onBack),color=MaterialTheme.colorScheme.primary)}}
  }
 }

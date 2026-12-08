@@ -1,0 +1,9 @@
+Unicode emoji data and French CLDR annotations
+
+- Unicode Emoji 18.0: tools/emoji-data/emoji-test-18.0.txt
+  Source: https://www.unicode.org/Public/UCD/latest/emoji/emoji-test.txt
+- Unicode CLDR JSON 49.0.0, French annotations: tools/emoji-data/cldr-fr-49.0.0.json
+  Source: https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-annotations-full/main/fr/annotations
+- Generated catalog: catalog_fr.json
+- Generator: tools/build_emoji_catalog.py
+- License: Unicode-3.0; see LICENSE-UNICODE.txt. Unicode data and software are distributed under Unicode's license terms and copyright notice requirements.

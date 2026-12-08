@@ -9,7 +9,7 @@ object CalendarEventRules {
     val taskStates = setOf("TODO", "DONE", "CANCELLED")
 
     fun includesDate(event: EventEntity, date: LocalDate): Boolean =
-        date.toString() >= event.startDate && date.toString() <= event.endDate
+        date.toString() >= event.startDate && date.toString() <= event.endDate && !(event.startTime != null && event.endTime == "00:00" && event.endDate > event.startDate && date.toString() == event.endDate)
 
     fun forDay(date: LocalDate, events: List<EventEntity>, categories: List<CategoryEntity>, values: List<CategoryValueEntity>): List<EventEntity> =
         events.filter { includesDate(it, date) }.sortedWith(
@@ -21,14 +21,16 @@ object CalendarEventRules {
 
     fun forWeekDay(date: LocalDate, events: List<EventEntity>, categories: List<CategoryEntity>, values: List<CategoryValueEntity>): List<EventEntity> =
         events.filter { includesDate(it, date) && isVisible(it, categories, values, weekly = true) }
-            .sortedWith(compareBy<EventEntity> { it.startTime != null }.thenBy { it.startTime ?: "" }.thenBy { it.title })
+            .sortedWith(compareBy<EventEntity> { it.startTime != null }.thenBy { if(it.startTime==null) categoryPriority(it,categories,values) else 0 }.thenBy { it.startTime ?: "" }.thenBy { it.title })
 
     fun forMonthCell(date: LocalDate, events: List<EventEntity>, categories: List<CategoryEntity>, values: List<CategoryValueEntity>): List<EventEntity> =
         events.filter { includesDate(it, date) && isVisible(it, categories, values, weekly = false) }
             .sortedWith(compareBy<EventEntity> { categoryPriority(it, categories, values) }.thenBy { it.title })
 
-    fun visibleEmojiEvents(events: List<EventEntity>): List<EventEntity> = events.take(6)
-    fun overflowCount(events: List<EventEntity>): Int = maxOf(0, events.size - 6)
+    fun visibleEmojiCount(size: Int, capacity: Int = 6): Int = CalendarMath.visibleEmojiCount(size, capacity)
+    fun visibleEmojiEvents(events: List<EventEntity>, capacity: Int = 6): List<EventEntity> = events.take(visibleEmojiCount(events.size, capacity))
+    fun overflowCount(size: Int, capacity: Int = 6): Int = CalendarMath.overflowCount(size, capacity)
+    fun overflowCount(events: List<EventEntity>, capacity: Int = 6): Int = overflowCount(events.size, capacity)
 
     fun requireValidTaskState(state: String?) {
         require(state == null || state in taskStates) { "Unsupported task state: $state" }

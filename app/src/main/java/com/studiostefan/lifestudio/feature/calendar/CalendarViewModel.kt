@@ -3,25 +3,83 @@ package com.studiostefan.lifestudio.feature.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studiostefan.lifestudio.core.data.*
+import com.studiostefan.lifestudio.domain.events.EventInput
+import com.studiostefan.lifestudio.domain.events.EventInputValidator
 import java.time.LocalDate
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+data class EventDraft(
+ val editingId:String?=null,val originalCreatedAt:String?=null,val valueId:String?=null,val title:String="",val startDate:String="",val endDate:String="",
+ val startTime:String?=null,val endTime:String?=null,val description:String="",val taskState:String?=null,val numericValue:String="",val numericUnit:String="",
+ val titleCustomized:Boolean=false,val durationHoursText:String="",val durationMinutesText:String="",val measurementType:String?=null
+)
+data class QuickCategoryDraft(val name:String="",val familyId:String="",val isOpen:Boolean=false)
 class CalendarViewModel(private val personal:CalendarRepository,private val demo:CalendarRepository,private val settings:SettingsStore,private val demoSeed:DemoRepository):ViewModel(){
  val date=MutableStateFlow(LocalDate.now())
  val tab=MutableStateFlow(CalendarTab.DAY)
  val preferences=settings.preferences.stateIn(viewModelScope,SharingStarted.Eagerly,UserPreferences())
  init { viewModelScope.launch { preferences.collect { tab.value=it.lastTab } } }
  private val repo=preferences.map{if(it.demoMode)demo else personal}.distinctUntilChanged()
+ private val active:CalendarRepository get()=if(preferences.value.demoMode)demo else personal
  val events=combine(date,tab,repo){d,t,r->Triple(d,t,r)}.flatMapLatest{(d,t,r)->when(t){CalendarTab.DAY->r.eventsOn(d);CalendarTab.WEEK->r.eventsBetween(d.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)),d.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY)));CalendarTab.MONTH->r.eventsBetween(d.withDayOfMonth(1).minusDays(7),d.withDayOfMonth(1).plusMonths(1).plusDays(7))}}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
- val notes=combine(repo){it[0].notes()}.flatMapLatest{it}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
- val categories=combine(repo){it[0].categories()}.flatMapLatest{it}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
- val values=combine(repo){it[0].values()}.flatMapLatest{it}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val notes=repo.flatMapLatest{it.notes()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val categories=repo.flatMapLatest{it.categories()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val values=repo.flatMapLatest{it.values()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val families=repo.flatMapLatest{it.families()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val recents=repo.flatMapLatest{it.recents()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val draft=MutableStateFlow(EventDraft(startDate=date.value.toString(),endDate=date.value.toString()))
+ private var draftBaseline=draft.value
+ fun hasDraftChanges()=draft.value!=draftBaseline
+ val selectedEvent=MutableStateFlow<EventEntity?>(null)
+ var pendingEmoji=MutableStateFlow<String?>(null);var pendingCategoryName=MutableStateFlow("")
+ val saveError=MutableStateFlow<String?>(null)
+ val catalogWarning=MutableStateFlow<String?>(null)
+ val quickCategoryDraft=MutableStateFlow(QuickCategoryDraft())
+ val emojiRecents=settings.emojiRecents.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ fun chooseEmoji(value:String){pendingEmoji.value=value;viewModelScope.launch{settings.recordEmoji(value)}}
+ fun beginQuickCategory(familyId:String?=null){quickCategoryDraft.value=QuickCategoryDraft(familyId=familyId.orEmpty(),isOpen=true);pendingEmoji.value=null}
+ fun closeQuickCategory(){quickCategoryDraft.value=QuickCategoryDraft();pendingEmoji.value=null}
+ fun updateQuickCategory(transform:(QuickCategoryDraft)->QuickCategoryDraft){quickCategoryDraft.value=transform(quickCategoryDraft.value)}
+ fun selectNewCategory(categoryId:String,valueId:String,categoryName:String){val old=draft.value;val prior=old.valueId?.let{id->values.value.firstOrNull{it.id==id}?.categoryId}?.let{id->categories.value.firstOrNull{it.id==id}?.name};val auto=!old.titleCustomized&&(old.title.isBlank()||old.title==prior);draft.value=old.copy(valueId=valueId,title=if(auto)categoryName else old.title,titleCustomized=old.titleCustomized||!auto,measurementType=null,numericValue="",numericUnit="",durationHoursText="",durationMinutesText="")}
+ suspend fun createCategory(c:CategoryEntity,v:CategoryValueEntity)=active.createCategory(c,v)
+ fun selectCategory(categoryId:String){val cat=categories.value.firstOrNull{it.id==categoryId && it.isEnabled}?:return;val first=values.value.firstOrNull{it.categoryId==categoryId && it.isEnabled}?:return;val old=draft.value;val prior=old.valueId?.let{id->values.value.firstOrNull{it.id==id}?.categoryId}?.let{id->categories.value.firstOrNull{it.id==id}?.name};val auto=!old.titleCustomized&&(old.title.isBlank()||old.title==prior);val sameCategory=old.valueId?.let{id->values.value.firstOrNull{it.id==id}?.categoryId}==categoryId
+  draft.value=old.copy(valueId=first.id,title=if(auto)cat.name else old.title,titleCustomized=old.titleCustomized||!auto,measurementType=if(sameCategory)old.measurementType else null,numericValue=if(sameCategory)old.numericValue else "",numericUnit=if(sameCategory)old.numericUnit else "",durationHoursText=if(sameCategory)old.durationHoursText else "",durationMinutesText=if(sameCategory)old.durationMinutesText else "")}
+ fun setTitle(value:String){updateDraft{it.copy(title=value,titleCustomized=true)}}
+
  fun chooseTab(value:CalendarTab){tab.value=value;viewModelScope.launch{settings.setTab(value)}}
  fun goToday(){date.value=LocalDate.now()}
  fun shift(amount:Int){date.value=when(tab.value){CalendarTab.DAY->date.value.plusDays(amount.toLong());CalendarTab.WEEK->date.value.plusWeeks(amount.toLong());CalendarTab.MONTH->date.value.plusMonths(amount.toLong())}}
  fun selectDate(value:LocalDate){date.value=value}
- fun setTask(id:String,state:String?){viewModelScope.launch{(if(preferences.value.demoMode)demo else personal).setTaskState(id,state)}}
+ fun setTask(id:String,state:String?){viewModelScope.launch{active.setTaskState(id,state)}}
  fun setTheme(theme:ThemeChoice){viewModelScope.launch{settings.setTheme(theme)}}
- fun setDemo(enabled:Boolean){viewModelScope.launch{if(enabled)demoSeed.seedIfEmpty();settings.setDemo(enabled)}}
+ fun dismissCatalogWarning(){catalogWarning.value=null}
+ private fun catalogConflictMessage(conflicts:List<Pair<String,CatalogConflict>>):String?=conflicts.takeIf{it.isNotEmpty()}?.joinToString(separator="\n"){(database,conflict)->"La catégorie « ${conflict.categoryName} » de « ${conflict.familyName} » existe déjà dans la $database. Elle a été conservée sans fusion ; cette entrée du référentiel reste en attente de rapprochement."}
+ fun setDemo(enabled:Boolean){viewModelScope.launch{kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){if(enabled){runCatching{demo.seedCatalog().map{"base de démonstration" to it}.also{demoSeed.seedIfEmpty()}}.onSuccess{catalogWarning.value=catalogConflictMessage(it)}.onFailure{catalogWarning.value="Le référentiel de démonstration n’a pas pu être entièrement initialisé : ${it.message?:"erreur inconnue"}"}}};settings.setDemo(enabled)}}
+ fun initializeCatalogs(){viewModelScope.launch{kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{val conflicts=buildList{personal.seedCatalog().forEach{add("base personnelle" to it)};demo.seedCatalog().forEach{add("base de démonstration" to it)};if(settings.preferences.first().demoMode)demoSeed.seedIfEmpty()};catalogWarning.value=catalogConflictMessage(conflicts)}.onFailure{catalogWarning.value="LifeStudio n’a pas pu terminer l’initialisation du référentiel : ${it.message?:"erreur inconnue"}. Les données existantes sont conservées."}}}}
+ fun beginCreate(){val d=date.value.toString();draft.value=EventDraft(startDate=d,endDate=d);draftBaseline=draft.value;saveError.value=null}
+ fun beginEdit(event:EventEntity){selectedEvent.value=event
+  val duration=event.durationMinutes?.let(com.studiostefan.lifestudio.domain.events.DurationFormat::fields)
+  draft.value=EventDraft(editingId=event.id,originalCreatedAt=event.createdAt,valueId=event.valueId,title=event.title,startDate=event.startDate,endDate=event.endDate,startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState,numericValue=event.numericValue.orEmpty(),numericUnit=event.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=event.measurementType?:if(event.numericValue!=null)"GENERIC" else null);draftBaseline=draft.value;saveError.value=null}
+ fun beginDuplicate(event:EventEntity){selectedEvent.value=event;val duration=event.durationMinutes?.let(com.studiostefan.lifestudio.domain.events.DurationFormat::fields);draft.value=EventDraft(valueId=event.valueId,title=event.title,startDate=event.startDate,endDate=event.endDate,startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState,numericValue=event.numericValue.orEmpty(),numericUnit=event.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=event.measurementType?:if(event.numericValue!=null)"GENERIC" else null);draftBaseline=draft.value;saveError.value=null}
+ fun selectValue(id:String){val selected=values.value.firstOrNull{it.id==id}?:return;val cat=categories.value.firstOrNull{it.id==selected.categoryId}?:return;val old=draft.value
+  val oldCategory=old.valueId?.let{vId->values.value.firstOrNull{it.id==vId}?.categoryId}?.let{cId->categories.value.firstOrNull{it.id==cId}?.name}
+  val shouldReplace=!old.titleCustomized&&(old.title.isBlank()||old.title==oldCategory)
+  draft.value=old.copy(valueId=id,title=if(shouldReplace)cat.name else old.title,titleCustomized=old.titleCustomized||!shouldReplace)
+ }
+ fun updateDraft(transform:(EventDraft)->EventDraft){draft.value=transform(draft.value);saveError.value=null}
+ fun setSelectedEvent(event:EventEntity){selectedEvent.value=event}
+ suspend fun saveDraft():Result<Unit>{
+  val d=draft.value
+  return runCatching{
+   val selectedValue=values.value.firstOrNull{it.id==d.valueId};val selectedCategory=selectedValue?.let{v->categories.value.firstOrNull{it.id==v.categoryId}}
+   val valid=EventInputValidator.validate(EventInput(d.valueId,d.title,d.startDate,d.endDate,d.startTime,d.endTime,d.taskState,d.numericValue,d.numericUnit,if(d.measurementType=="GENERIC")"GENERIC" else selectedCategory?.measureType ?: d.measurementType,if(d.measurementType=="GENERIC")null else selectedCategory?.measureUnit,d.durationHoursText,d.durationMinutesText),values.value.filter{it.isEnabled||it.id==d.valueId}.map{it.id}.toSet())
+   val now=Instant.now().toString()
+   val previous=d.editingId?.let{active.event(it)}
+   val entity=EventEntity(d.editingId?:UUID.randomUUID().toString(),valid.valueId,valid.title,valid.startDate.toString(),valid.endDate.toString(),valid.startTime?.toString(),valid.endTime?.toString(),d.description.trim(),valid.taskState,previous?.source?:if(preferences.value.demoMode)"DEMO" else "MANUAL",valid.numericValue,valid.numericUnit,d.originalCreatedAt?:now,now,valid.measurementType,valid.durationMinutes)
+   active.saveEvent(entity,d.editingId==null)
+  }
+ } suspend fun removeEvent(id:String)=active.deleteEvent(id)
 }
