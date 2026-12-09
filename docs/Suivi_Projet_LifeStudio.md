@@ -65,10 +65,28 @@ LIFE02 est clôturé. Aucun travail LIFE03 n’est commencé.
 
 ## LIFE03A — Bilan quotidien (UX05)
 
-**Statut : clôturé le 9 décembre 2026.** Stefan a validé intégralement, sans réserve, la recette fonctionnelle et graphique sur Xiaomi. LIFE03A couvre uniquement le bilan quotidien UX05 ; LIFE03B (notes Markdown) n’est pas commencé. Le référentiel existant reste la source métier ; les valeurs visibles dans FIGMA03/03.1 ne sont pas injectées dans les données.
+**Statut : clôturé le 9 décembre 2026.** Stefan a validé intégralement, sans réserve, la recette fonctionnelle et graphique sur Xiaomi. LIFE03A couvre uniquement le bilan quotidien UX05. LIFE03B (notes Markdown) est désormais ouvert ; son implémentation est en cours dans le périmètre UX06. Le référentiel existant reste la source métier ; les valeurs visibles dans FIGMA03/03.1 ne sont pas injectées dans les données.
 
 L’écran de bilan, la configuration des questions et activités, la provenance des réponses générées et le rappel local sont intégrés. Room passe de v5 à v6 par migration additive. Les détails d’architecture, décisions de conservation des données et limites de notification sont consignés dans `LifeStudio_LIFE03A_Decisions_Techniques.md`.
 
 **Vérifications techniques avant la recette :** 47 tests JVM réussis. 27 tests instrumentés réussis sur le Pixel 8 Pro AVD (Android 17), après confirmation ADB qu’il était le seul appareil connecté et vérification `ro.kernel.qemu=1`. Le test Compose du bilan, le test Room de mise à jour et de préservation des événements indépendants, l’initialisation idempotente des 4 questions et 12 activités, l’obligation de choisir explicitement une valeur pour une activité multivaluée, les tests de migration et de navigation passent. Compilation de l’application et des tests Android réussie ; APK debug produit. Captures réelles claires/sombres et contrôle à 360 dp sous `app/build/reports/life03a/screenshots/`. Aucun accès ni aucune opération sur le Xiaomi physique.
 
-La configuration initiale pointe vers quatre questions et douze activités par les `seedKey` du référentiel existant. La version applicative de clôture est `0.5.0` (`versionCode` 5), identifiée par le tag local `0.5.0`. Le commit de clôture est `feat: LIFE03A - Daily review and configurable questionnaire`. Aucun push n’a été effectué. LIFE03B reste en attente d’une mission dédiée.
+La configuration initiale pointe vers quatre questions et douze activités par les `seedKey` du référentiel existant. La version applicative de clôture est `0.5.0` (`versionCode` 5), identifiée par le tag local `0.5.0`. Le commit de clôture est `feat: LIFE03A - Daily review and configurable questionnaire`. Aucun push n’a été effectué.
+
+## LIFE03B — Notes quotidiennes Markdown (UX06)
+
+**Statut : LIFE03B et LIFE03B.1 clôturés le 9 décembre 2026 avec une réserve mineure non bloquante.** Stefan a validé la recette fonctionnelle et graphique sur Xiaomi. La réserve concerne uniquement la restitution des tableaux Markdown en mode Aperçu, reportée en V2 sous LIFE-ANO-001. La correction de l’en-tête quotidien issue du dernier arbitrage est appliquée : le pictogramme de bilan n’y apparaît plus, tandis que le bilan, son indicateur FAB contextuel et le pictogramme de note sont conservés. LIFE03A et LIFE03B étant clos, le lot global LIFE03 est clôturé.
+
+**Vérifications LIFE03B.1 :** 63 tests JVM réussis (0 échec) ; les 8 tests UI Compose de `DailyNoteUiTest` réussissent sur le Pixel 8 Pro AVD Android 17. Ils couvrent l’édition au curseur, la continuation numérotée, les actions natives de sélection/collage, les checklists persistées, l’aperçu ordonné et espacé, et les calendriers à 360 dp. La compilation `testDebugUnitTest` et `assembleDebug` est réussie. ADB ne présentait que `emulator-5554`, avec `ro.kernel.qemu=1`. Aucune opération sur le Xiaomi physique.
+
+Captures réelles d’application, produites par les tests Compose sur l’émulateur : [éditeur sombre avec curseur](captures/LIFE03B/LIFE03B1_editeur_sombre_curseur.png), [aperçu structuré](captures/LIFE03B/LIFE03B1_apercu_structure.png), [vue Jour avec note et sans pictogramme de bilan](captures/LIFE03B/LIFE03B1_jour_note_sans_indicateur_bilan.png) et [vue Mois à 360 dp](captures/LIFE03B/LIFE03B1_mois_note_jour_actuel_360.png). L’APK debug est dans `app/build/outputs/apk/debug/app-debug.apk`.
+
+Le modèle Room passe de v6 à v7 par migration additive des métadonnées `createdAt` et `updatedAt` de `daily_notes`. Le schéma v7 est exporté ; les notes existantes et les deux bases sont préservées. Les décisions, la provenance du moteur Markdown et les limites sont consignées dans `LifeStudio_LIFE03B_Decisions_Techniques.md`.
+
+La version applicative de clôture est `0.6.0` (`versionCode` 6). Le commit de clôture est `feat: LIFE03B - Daily Markdown notes and interactive checklists`, accompagné du tag local `0.6.0`.
+
+### Anomalie ouverte reportée
+
+| Référence | Gravité | Priorité | Statut | Lot cible | Description |
+|---|---|---|---|---|---|
+| LIFE-ANO-001 | Mineure | Basse | Ouverte, reportée | V2 — enrichissement du rendu Markdown et intégration des images | En mode Aperçu, les tableaux Markdown ne restituent pas correctement leur structure tabulaire. Aucun correctif n’est inclus dans LIFE03B. |

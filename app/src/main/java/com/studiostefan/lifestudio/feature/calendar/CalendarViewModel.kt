@@ -32,6 +32,9 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
  private val active:CalendarRepository get()=if(preferences.value.demoMode)demo else personal
  val events=combine(date,tab,repo){d,t,r->Triple(d,t,r)}.flatMapLatest{(d,t,r)->when(t){CalendarTab.DAY->r.eventsOn(d);CalendarTab.WEEK->r.eventsBetween(d.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)),d.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY)));CalendarTab.MONTH->r.eventsBetween(d.withDayOfMonth(1).minusDays(7),d.withDayOfMonth(1).plusMonths(1).plusDays(7))}}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
  val notes=repo.flatMapLatest{it.notes()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ suspend fun loadNote(date:LocalDate)=active.note(date)
+ suspend fun saveNote(date:LocalDate,markdown:String)=active.saveNote(date,markdown)
+ suspend fun deleteNote(date:LocalDate)=active.deleteNote(date)
  val categories=repo.flatMapLatest{it.categories()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
  val values=repo.flatMapLatest{it.values()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
  val families=repo.flatMapLatest{it.families()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())

@@ -28,6 +28,7 @@ import com.studiostefan.lifestudio.feature.events.CategoryPickerScreen
 import com.studiostefan.lifestudio.feature.events.EmojiPickerScreen
 import com.studiostefan.lifestudio.feature.calendar.DailyReviewScreen
 import com.studiostefan.lifestudio.feature.calendar.DailyReviewSettingsScreen
+import com.studiostefan.lifestudio.feature.notes.DailyNoteScreen
 import java.time.LocalDate
 
 @Composable fun LifeStudioNavigation(vm:CalendarViewModel,prefs:UserPreferences,openReviewRequest:Int=0){
@@ -42,7 +43,7 @@ import java.time.LocalDate
   composable("emoji-picker"){EmojiPickerScreen(vm,onBack={nav.popBackStack()},onSelected={nav.popBackStack()})}
   composable("daily-review"){DailyReviewScreen(vm,onBack={nav.popBackStack()},onSettings={nav.navigate("daily-review-settings")},onSaved={nav.popBackStack("calendar",inclusive=false)})}
   composable("daily-review-settings"){DailyReviewSettingsScreen(vm){nav.popBackStack()}}
-  composable("notes"){PlaceholderDestination("Notes Markdown"){nav.popBackStack()}}
+  composable("notes"){DailyNoteScreen(vm,vm.date.value){nav.popBackStack()}}
  }
 }
 @Composable private fun SettingsDestination(prefs:UserPreferences,vm:CalendarViewModel,onBack:()->Unit,onPriorities:()->Unit,onDailyReview:()->Unit){

@@ -38,7 +38,7 @@ data class OccurrenceExceptionEntity(
  val monthlyPriority:String?=null,val locationText:String?=null
 )
 
-@Entity(tableName="daily_notes") data class DailyNoteEntity(@PrimaryKey val date:String,val markdown:String)
+@Entity(tableName="daily_notes") data class DailyNoteEntity(@PrimaryKey val date:String,val markdown:String,@ColumnInfo(defaultValue="''") val createdAt:String=Instant.now().toString(),@ColumnInfo(defaultValue="''") val updatedAt:String=Instant.now().toString())
 @Entity(tableName="daily_reviews") data class DailyReviewEntity(@PrimaryKey val date:String,val createdAt:String=Instant.now().toString(),val updatedAt:String=Instant.now().toString())
 @Entity(tableName="daily_review_config",foreignKeys=[ForeignKey(entity=CategoryEntity::class,parentColumns=["id"],childColumns=["categoryId"],onDelete=ForeignKey.RESTRICT)],indices=[Index(value=["categoryId"],unique=true),Index(value=["section","sortOrder"])])
 data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:String,val section:String,val sortOrder:Int,val enabled:Boolean=true)
@@ -71,6 +71,8 @@ data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:Stri
  @Upsert suspend fun upsertDailyReviewConfig(value:DailyReviewConfigEntity)
  @Query("SELECT EXISTS(SELECT 1 FROM daily_notes WHERE date=:date)") suspend fun hasNote(date:String):Boolean
  @Query("SELECT * FROM daily_notes") fun allNotes():Flow<List<DailyNoteEntity>>
+ @Upsert suspend fun upsertNote(value:DailyNoteEntity)
+ @Query("DELETE FROM daily_notes WHERE date=:date") suspend fun deleteNote(date:String)
  @Query("UPDATE events SET taskState=:state,updatedAt=:updatedAt WHERE id=:id") suspend fun setTaskState(id:String,state:String?,updatedAt:String=Instant.now().toString())
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertFamily(value:CategoryFamilyEntity)
  @Update suspend fun updateFamily(value:CategoryFamilyEntity):Int
@@ -106,7 +108,7 @@ data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:Stri
  @Transaction suspend fun insertCategoryWithValue(c:CategoryEntity,v:CategoryValueEntity){require(insertCategory(c)!=-1L){"Une catégorie de ce nom existe déjà dans cette famille."};require(insertValue(v)!=-1L){"La valeur de catégorie existe déjà."}}
 }
 
-@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class,DailyReviewEntity::class,DailyReviewConfigEntity::class],version=6,exportSchema=true)
+@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class,DailyReviewEntity::class,DailyReviewConfigEntity::class],version=7,exportSchema=true)
 abstract class AppDatabase:RoomDatabase(){
  abstract fun calendarDao():CalendarDao
  companion object {
@@ -159,7 +161,13 @@ abstract class AppDatabase:RoomDatabase(){
    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_daily_review_config_categoryId ON daily_review_config(categoryId)")
    db.execSQL("CREATE INDEX IF NOT EXISTS index_daily_review_config_section_sortOrder ON daily_review_config(section,sortOrder)")
   }}
-  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6).build()
+  val MIGRATION_6_7=object:Migration(6,7){override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+   db.execSQL("ALTER TABLE daily_notes ADD COLUMN createdAt TEXT NOT NULL DEFAULT ''")
+   db.execSQL("ALTER TABLE daily_notes ADD COLUMN updatedAt TEXT NOT NULL DEFAULT ''")
+   val now=Instant.now().toString().replace("'","''")
+   db.execSQL("UPDATE daily_notes SET createdAt='$now',updatedAt='$now' WHERE createdAt='' OR updatedAt=''")
+  }}
+  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7).build()
  }
 }
 class CalendarRepository(private val db:AppDatabase,private val assets:AssetManager?=null){
@@ -168,6 +176,9 @@ class CalendarRepository(private val db:AppDatabase,private val assets:AssetMana
  fun eventsOn(date:LocalDate)=eventsBetween(date,date)
  fun eventsBetween(start:LocalDate,end:LocalDate)=kotlinx.coroutines.flow.combine(dao.observeAllEvents(),dao.observeRecurrenceRules(),dao.observeOccurrenceExceptions()){events,rules,exceptions->RecurringEventProjector.project(events,rules,exceptions,start,end)}
  fun categories()=dao.categories();fun values()=dao.values();fun families()=dao.families();fun recents()=dao.recents();fun notes()=dao.allNotes()
+ suspend fun note(date:LocalDate)=dao.note(date.toString())
+ suspend fun saveNote(date:LocalDate,markdown:String){require(markdown.isNotBlank());db.withTransaction{val key=date.toString();val old=dao.note(key);val now=Instant.now().toString();dao.upsertNote(DailyNoteEntity(key,markdown,old?.createdAt?:now,now))}}
+ suspend fun deleteNote(date:LocalDate)=dao.deleteNote(date.toString())
  fun dailyReviews()=dao.dailyReviews()
  fun dailyReviewConfig()=dao.dailyReviewConfig()
  suspend fun dailyReview(date:LocalDate)=dao.dailyReview(date.toString())
