@@ -18,9 +18,9 @@ import kotlinx.coroutines.launch
     val valueId:String?=null,val title:String="",val startDate:String="",val endDate:String="",val startTime:String?=null,val endTime:String?=null,
     val description:String="",val taskState:String?=null,val numericValue:String="",val numericUnit:String="",val titleCustomized:Boolean=false,
     val durationHoursText:String="",val durationMinutesText:String="",val measurementType:String?=null,
-    val recurrenceFrequency:String?=null,val recurrenceInterval:Int=1,val recurrenceUntilDate:String?=null
+    val recurrenceFrequency:String?=null,val recurrenceInterval:Int=1,val recurrenceUntilDate:String?=null,val monthlyPriority:String?=null,val locationText:String=""
  )
- data class QuickCategoryDraft(val name:String="",val familyId:String="",val isOpen:Boolean=false)
+ data class QuickCategoryDraft(val name:String="",val familyId:String="",val isOpen:Boolean=false,val monthlyPriority:String="NORMAL")
 class CalendarViewModel(private val personal:CalendarRepository,private val demo:CalendarRepository,private val settings:SettingsStore,private val demoSeed:DemoRepository):ViewModel(){
  val date=MutableStateFlow(LocalDate.now())
  val tab=MutableStateFlow(CalendarTab.DAY)
@@ -58,6 +58,7 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
  fun setTask(event:EventEntity,state:String?){viewModelScope.launch{active.setTaskState(event,state)}}
  suspend fun createCategory(c:CategoryEntity,v:CategoryValueEntity)=active.createCategory(c,v)
  fun setTheme(theme:ThemeChoice){viewModelScope.launch{settings.setTheme(theme)}}
+ fun setCategoryMonthlyPriority(category:CategoryEntity,priority:String){viewModelScope.launch{kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){active.updateCategoryMonthlyPriority(category.id,priority)}}}
  fun dismissCatalogWarning(){catalogWarning.value=null}
  private fun catalogConflictMessage(conflicts:List<Pair<String,CatalogConflict>>):String?=conflicts.takeIf{it.isNotEmpty()}?.joinToString(separator="\n"){(database,conflict)->"La catégorie « ${conflict.categoryName} » de « ${conflict.familyName} » existe déjà dans la $database. Elle a été conservée sans fusion ; cette entrée du référentiel reste en attente de rapprochement."}
  fun setDemo(enabled:Boolean){viewModelScope.launch{kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){if(enabled){runCatching{demo.seedCatalog().map{"base de démonstration" to it}.also{demoSeed.seedIfEmpty()}}.onSuccess{catalogWarning.value=catalogConflictMessage(it)}.onFailure{catalogWarning.value="Le référentiel de démonstration n’a pas pu être entièrement initialisé : ${it.message?:"erreur inconnue"}"}}};settings.setDemo(enabled)}}
@@ -67,16 +68,16 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
   selectedEvent.value=event
   val duration=event.durationMinutes?.let(com.studiostefan.lifestudio.domain.events.DurationFormat::fields)
   val ref=event.recurrence
-  draft.value=EventDraft(editingId=if(ref==null)event.id else null,originalCreatedAt=event.createdAt,occurrenceSeriesId=ref?.seriesId,occurrenceOrdinal=ref?.ordinal,valueId=event.valueId,title=event.title,startDate=event.startDate,endDate=event.endDate,startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState,numericValue=event.numericValue.orEmpty(),numericUnit=event.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=event.measurementType?:if(event.numericValue!=null)"GENERIC" else null,recurrenceFrequency=ref?.frequency,recurrenceInterval=ref?.interval?:1,recurrenceUntilDate=ref?.untilDate)
+  draft.value=EventDraft(editingId=if(ref==null)event.id else null,originalCreatedAt=event.createdAt,occurrenceSeriesId=ref?.seriesId,occurrenceOrdinal=ref?.ordinal,valueId=event.valueId,title=event.title,startDate=event.startDate,endDate=event.endDate,startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState,numericValue=event.numericValue.orEmpty(),numericUnit=event.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=event.measurementType?:if(event.numericValue!=null)"GENERIC" else null,recurrenceFrequency=ref?.frequency,recurrenceInterval=ref?.interval?:1,recurrenceUntilDate=ref?.untilDate,monthlyPriority=event.monthlyPriority,locationText=event.locationText.orEmpty())
   draftBaseline=draft.value;saveError.value=null
  }
  fun beginDuplicate(event:EventEntity){
   selectedEvent.value=event
   val duration=event.durationMinutes?.let(com.studiostefan.lifestudio.domain.events.DurationFormat::fields)
-  draft.value=EventDraft(valueId=event.valueId,title=event.title,startDate=event.startDate,endDate=event.endDate,startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState,numericValue=event.numericValue.orEmpty(),numericUnit=event.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=event.measurementType?:if(event.numericValue!=null)"GENERIC" else null)
+  draft.value=EventDraft(valueId=event.valueId,title=event.title,startDate=event.startDate,endDate=event.endDate,startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState,numericValue=event.numericValue.orEmpty(),numericUnit=event.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=event.measurementType?:if(event.numericValue!=null)"GENERIC" else null,monthlyPriority=event.monthlyPriority,locationText=event.locationText.orEmpty())
   draftBaseline=draft.value;saveError.value=null
  }
- fun beginDuplicateSeries(event:EventEntity){viewModelScope.launch{runCatching{val ref=requireNotNull(event.recurrence);val root=requireNotNull(active.event(ref.seriesId));val rule=requireNotNull(active.recurrenceRule(ref.seriesId));val duration=root.durationMinutes?.let(com.studiostefan.lifestudio.domain.events.DurationFormat::fields);draft.value=EventDraft(valueId=root.valueId,title=root.title,startDate=root.startDate,endDate=root.endDate,startTime=root.startTime,endTime=root.endTime,description=root.description,taskState=root.taskState?.let{"TODO"},numericValue=root.numericValue.orEmpty(),numericUnit=root.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=root.measurementType?:if(root.numericValue!=null)"GENERIC" else null,recurrenceFrequency=rule.frequency,recurrenceInterval=rule.interval,recurrenceUntilDate=rule.untilDate);draftBaseline=draft.value;saveError.value=null}.onFailure{saveError.value=it.message?:"Impossible de dupliquer la série."}}}
+ fun beginDuplicateSeries(event:EventEntity){viewModelScope.launch{runCatching{val ref=requireNotNull(event.recurrence);val root=requireNotNull(active.event(ref.seriesId));val rule=requireNotNull(active.recurrenceRule(ref.seriesId));val duration=root.durationMinutes?.let(com.studiostefan.lifestudio.domain.events.DurationFormat::fields);draft.value=EventDraft(valueId=root.valueId,title=root.title,startDate=root.startDate,endDate=root.endDate,startTime=root.startTime,endTime=root.endTime,description=root.description,taskState=root.taskState?.let{"TODO"},numericValue=root.numericValue.orEmpty(),numericUnit=root.numericUnit.orEmpty(),titleCustomized=true,durationHoursText=duration?.first.orEmpty(),durationMinutesText=duration?.second.orEmpty(),measurementType=root.measurementType?:if(root.numericValue!=null)"GENERIC" else null,recurrenceFrequency=rule.frequency,recurrenceInterval=rule.interval,recurrenceUntilDate=rule.untilDate,monthlyPriority=root.monthlyPriority,locationText=root.locationText.orEmpty());draftBaseline=draft.value;saveError.value=null}.onFailure{saveError.value=it.message?:"Impossible de dupliquer la série."}}}
  fun selectValue(id:String){val selected=values.value.firstOrNull{it.id==id}?:return;val cat=categories.value.firstOrNull{it.id==selected.categoryId}?:return;val old=draft.value;val oldCategory=old.valueId?.let{vId->values.value.firstOrNull{it.id==vId}?.categoryId}?.let{cId->categories.value.firstOrNull{it.id==cId}?.name};val shouldReplace=!old.titleCustomized&&(old.title.isBlank()||old.title==oldCategory);draft.value=old.copy(valueId=id,title=if(shouldReplace)cat.name else old.title,titleCustomized=old.titleCustomized||!shouldReplace)}
  fun updateDraft(transform:(EventDraft)->EventDraft){draft.value=transform(draft.value);saveError.value=null}
  fun setSelectedEvent(event:EventEntity){selectedEvent.value=event}
@@ -88,7 +89,7 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
    val frequency=d.recurrenceFrequency
    if(frequency!=null){com.studiostefan.lifestudio.domain.recurrence.RecurrenceFrequency.valueOf(frequency);require(d.recurrenceInterval>0){"L’intervalle doit être supérieur à zéro."};d.recurrenceUntilDate?.let{end->require(!LocalDate.parse(end).isBefore(valid.startDate)){"La fin de récurrence ne peut pas précéder le début de l’événement."}}}
    val now=Instant.now().toString();val previous=d.editingId?.let{active.event(it)}
-   val entity=EventEntity(d.editingId?:UUID.randomUUID().toString(),valid.valueId,valid.title,valid.startDate.toString(),valid.endDate.toString(),valid.startTime?.toString(),valid.endTime?.toString(),d.description.trim(),valid.taskState,previous?.source?:selectedEvent.value?.source?:if(preferences.value.demoMode)"DEMO" else "MANUAL",valid.numericValue,valid.numericUnit,d.originalCreatedAt?:now,now,valid.measurementType,valid.durationMinutes)
+   val entity=EventEntity(d.editingId?:UUID.randomUUID().toString(),valid.valueId,valid.title,valid.startDate.toString(),valid.endDate.toString(),valid.startTime?.toString(),valid.endTime?.toString(),d.description.trim(),valid.taskState,previous?.source?:selectedEvent.value?.source?:if(preferences.value.demoMode)"DEMO" else "MANUAL",valid.numericValue,valid.numericUnit,d.originalCreatedAt?:now,now,valid.measurementType,valid.durationMinutes,d.monthlyPriority,d.locationText.trim().takeIf{it.isNotEmpty()})
    when {
     d.occurrenceSeriesId!=null -> {
      val ref=requireNotNull(selectedEvent.value?.recurrence)
@@ -114,6 +115,8 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
   if(old.numericUnit!=new.numericUnit)mask=mask or OccurrenceOverride.NUMERIC_UNIT
   if(old.measurementType!=new.measurementType)mask=mask or OccurrenceOverride.MEASUREMENT_TYPE
   if(old.durationMinutes!=new.durationMinutes)mask=mask or OccurrenceOverride.DURATION_MINUTES
+  if(old.monthlyPriority!=new.monthlyPriority)mask=mask or OccurrenceOverride.MONTHLY_PRIORITY
+  if(old.locationText.orEmpty()!=new.locationText.orEmpty())mask=mask or OccurrenceOverride.LOCATION
   return mask
  }
  suspend fun removeEvent(event:EventEntity,scope:RecurrenceDeleteScope=RecurrenceDeleteScope.THIS_OCCURRENCE){val ref=event.recurrence;if(ref==null)active.deleteEvent(event.id) else when(scope){RecurrenceDeleteScope.THIS_OCCURRENCE->active.deleteOccurrence(ref.seriesId,ref.ordinal);RecurrenceDeleteScope.THIS_AND_FOLLOWING->active.deleteSeriesFrom(ref.seriesId,ref.ordinal);RecurrenceDeleteScope.ENTIRE_SERIES->active.deleteSeries(ref.seriesId)}}

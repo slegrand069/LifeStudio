@@ -43,6 +43,23 @@ class RecurringEventProjectorTest {
         assertEquals("TODO", RecurringEventProjector.project(listOf(template),listOf(rule),emptyList(),LocalDate.parse("2026-03-10"),LocalDate.parse("2026-03-10")).single().taskState)
     }
 
+
+    @Test fun recurringTimesAndLocationAreProjectedAndOccurrenceCanOverrideThem() {
+        val timed = template.copy(startTime = "09:15", endTime = "10:00", locationText = "Studio")
+        val exception = OccurrenceExceptionEntity("series", 1, "OVERRIDE", OccurrenceOverride.START_TIME or OccurrenceOverride.LOCATION,
+            startTime = "11:30", locationText = "Salle 2")
+        val base = RecurringEventProjector.project(listOf(timed), listOf(rule), emptyList(), LocalDate.parse("2026-02-10"), LocalDate.parse("2026-02-10")).single()
+        assertEquals("09:15", base.startTime)
+        assertEquals("10:00", base.endTime)
+        assertEquals("Studio", base.locationText)
+        val changed = RecurringEventProjector.project(listOf(timed), listOf(rule), listOf(exception), LocalDate.parse("2026-02-10"), LocalDate.parse("2026-02-10")).single()
+        assertEquals("11:30", changed.startTime)
+        assertEquals("10:00", changed.endTime)
+        assertEquals("Salle 2", changed.locationText)
+        assertEquals("09:15", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(base, LocalDate.parse(base.startDate)))
+        assertEquals("09:15 – 10:00", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(base, LocalDate.parse(base.startDate).plusDays(1)))
+        assertEquals("09:15 – 10:00", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(timed.copy(startDate = base.startDate, endDate = base.startDate), LocalDate.parse(base.startDate)))
+    }
     @Test fun startDateOverridePreservesMultidayDuration() {
         val exception = OccurrenceExceptionEntity("series", 1, "OVERRIDE", OccurrenceOverride.START_DATE, startDate="2026-03-20")
         val moved = RecurringEventProjector.project(listOf(template),listOf(rule),listOf(exception),LocalDate.parse("2026-03-21"),LocalDate.parse("2026-03-21")).single()

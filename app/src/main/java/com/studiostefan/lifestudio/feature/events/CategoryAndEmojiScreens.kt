@@ -122,11 +122,26 @@ private data class EmojiEntry(val emoji:String,val name:String,val keywords:List
  }
 }
 @Composable private fun QuickCategory(vm:CalendarViewModel,families:List<CategoryFamilyEntity>,onClose:()->Unit,onEmoji:()->Unit,onCreated:(String,String,String,String)->Unit){
- val draft by vm.quickCategoryDraft.collectAsStateWithLifecycle();var menu by remember{mutableStateOf(false)};var error by remember{mutableStateOf<String?>(null)};val emoji by vm.pendingEmoji.collectAsStateWithLifecycle();val scope=rememberCoroutineScope()
- val name=draft.name;val familyId=draft.familyId.ifBlank{families.firstOrNull()?.id.orEmpty()}
- AlertDialog(onDismissRequest=onClose,title={Text("Créer une catégorie")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(name,{value->vm.updateQuickCategory{it.copy(name=value)};error=null},Modifier.testTag("quick-category-name"),label={Text("Nom de la catégorie")},singleLine=true,isError=error!=null,supportingText=error?.let{{Text(it)}});Box{OutlinedButton(onClick={menu=true},Modifier.fillMaxWidth()){Text(families.firstOrNull{it.id==familyId}?.name?:"Famille existante")};DropdownMenu(menu,{menu=false}){families.forEach{DropdownMenuItem(text={Text(it.name)},onClick={vm.updateQuickCategory{d->d.copy(familyId=it.id)};menu=false})}}};OutlinedButton(onClick=onEmoji,Modifier.fillMaxWidth()){Text(if(emoji.isNullOrBlank())"Choisir un emoji" else "$emoji  Modifier")};error?.let{Text(it,color=MaterialTheme.colorScheme.error)}}},confirmButton={TextButton(onClick={if(name.isBlank())error="Le nom est obligatoire." else if(emoji.isNullOrBlank())error="Choisissez un emoji." else {val f=families.firstOrNull{it.id==familyId};if(f==null)error="Choisissez une famille." else {val id=UUID.randomUUID().toString();val valueId=UUID.randomUUID().toString();scope.launch{runCatching{vm.createCategory(CategoryEntity(id,f.id,name.trim(),0,true,true,null,CanonicalNames.of(name)),CategoryValueEntity(valueId,id,emoji!!,name.trim(),0))}.onSuccess{onCreated(id,valueId,f.id,name.trim())}.onFailure{error=it.message?:"Erreur de création."}}}}}){Text("Créer")}},dismissButton={TextButton(onClick=onClose){Text("Annuler")}})
-}
-@Composable fun EmojiPickerScreen(vm:CalendarViewModel,onBack:()->Unit,onSelected:(String)->Unit){
+ val draft by vm.quickCategoryDraft.collectAsStateWithLifecycle()
+ var menu by remember{mutableStateOf(false)}
+ var error by remember{mutableStateOf<String?>(null)}
+ val emoji by vm.pendingEmoji.collectAsStateWithLifecycle()
+ val scope=rememberCoroutineScope()
+ val name=draft.name
+ val familyId=draft.familyId.ifBlank{families.firstOrNull()?.id.orEmpty()}
+ AlertDialog(onDismissRequest=onClose,title={Text("Créer une catégorie")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+  OutlinedTextField(name,{value->vm.updateQuickCategory{it.copy(name=value)};error=null},Modifier.testTag("quick-category-name"),label={Text("Nom de la catégorie")},singleLine=true,isError=error!=null,supportingText=error?.let{{Text(it)}})
+  Box{OutlinedButton(onClick={menu=true},Modifier.fillMaxWidth()){Text(families.firstOrNull{it.id==familyId}?.name?:"Famille existante")};DropdownMenu(menu,{menu=false}){families.forEach{DropdownMenuItem(text={Text(it.name)},onClick={vm.updateQuickCategory{d->d.copy(familyId=it.id)};menu=false})}}}
+  OutlinedButton(onClick=onEmoji,Modifier.fillMaxWidth()){Text(if(emoji.isNullOrBlank())"Choisir un emoji" else emoji+"  Modifier")}
+  Text("Priorité d’affichage mensuel",style=MaterialTheme.typography.labelLarge)
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("HIGH" to "Haute","NORMAL" to "Normale","LOW" to "Basse").forEach{(key,label)->FilterChip(selected=draft.monthlyPriority==key,onClick={vm.updateQuickCategory{it.copy(monthlyPriority=key)}},label={Text(label,fontSize=10.sp)})}}
+  error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
+ }},confirmButton={TextButton(onClick={
+  if(name.isBlank())error="Le nom est obligatoire."
+  else if(emoji.isNullOrBlank())error="Choisissez un emoji."
+  else {val f=families.firstOrNull{it.id==familyId};if(f==null)error="Choisissez une famille." else {val id=UUID.randomUUID().toString();val valueId=UUID.randomUUID().toString();scope.launch{runCatching{vm.createCategory(CategoryEntity(id,f.id,name.trim(),0,true,true,null,CanonicalNames.of(name),monthlyDisplayPriority=draft.monthlyPriority),CategoryValueEntity(valueId,id,emoji!!,name.trim(),0))}.onSuccess{onCreated(id,valueId,f.id,name.trim())}.onFailure{error=it.message?:"Erreur de création."}}}}
+ }){Text("Créer")}},dismissButton={TextButton(onClick=onClose){Text("Annuler")}})
+}@Composable fun EmojiPickerScreen(vm:CalendarViewModel,onBack:()->Unit,onSelected:(String)->Unit){
  val ctx=LocalContext.current;val list=remember{runCatching{val a=org.json.JSONObject(ctx.assets.open("emoji/catalog_fr.json").bufferedReader().use{it.readText()}).getJSONArray("entries");(0 until a.length()).map{i->val x=a.getJSONObject(i);val k=x.getJSONArray("keywords");EmojiEntry(x.getString("emoji"),x.getString("name"),(0 until k.length()).map{k.getString(it)},x.getString("group"))}}.getOrDefault(emptyList())}
  val recent by vm.emojiRecents.collectAsStateWithLifecycle();val selected by vm.pendingEmoji.collectAsStateWithLifecycle();var q by remember{mutableStateOf("")};var group by remember{mutableStateOf<String?>(null)}
  val groups=listOf("Visages et émotions","Personnes et gestes","Animaux et nature","Alimentation et boissons","Activités","Voyages et lieux","Objets","Symboles","Drapeaux")

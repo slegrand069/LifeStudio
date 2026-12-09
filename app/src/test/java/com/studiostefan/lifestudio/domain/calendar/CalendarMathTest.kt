@@ -97,6 +97,20 @@ class CalendarMathTest {
         assertEquals(1, CalendarEventRules.overflowCount(10, 9))
     }
 
+
+    @Test fun monthlyPrioritySortIsSeparateFromDayAndWeekAndHonorsEventOverride() {
+        val categories = listOf(CategoryEntity("first", "f", "First", 0, monthlyDisplayPriority = "LOW"), CategoryEntity("second", "f", "Second", 1, monthlyDisplayPriority = "HIGH"))
+        val values = listOf(CategoryValueEntity("v1", "first", "🎵", "Music", 0), CategoryValueEntity("v2", "second", "📚", "Read", 0))
+        val date = LocalDate.parse("2026-12-07")
+        val events = listOf(
+            event("normal-timed", "v1", "Normal timed", date.toString(), "08:00").copy(monthlyPriority = "NORMAL"),
+            event("high-timed", "v2", "High timed", date.toString(), "08:00").copy(monthlyPriority = "HIGH")
+        )
+        assertEquals(listOf("high-timed", "normal-timed"),
+            CalendarEventRules.forMonthCell(date, events, categories, values).map { it.id })
+        assertEquals(listOf("normal-timed", "high-timed"),
+            CalendarEventRules.forDay(date, events, categories, values).map { it.id })
+    }
     @Test fun taskStateSetContainsTheThreeSupportedStatesOnly() {
         CalendarEventRules.taskStates.forEach(CalendarEventRules::requireValidTaskState)
         CalendarEventRules.requireValidTaskState(null)

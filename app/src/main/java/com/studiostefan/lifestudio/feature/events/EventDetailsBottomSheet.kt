@@ -52,6 +52,8 @@ import java.util.Locale
    }
    HorizontalDivider(Modifier.padding(vertical=12.dp))
    DetailLine("Date",if(event.startDate==event.endDate)formatDate(event.startDate) else formatDate(event.startDate)+" — "+formatDate(event.endDate))
+   category?.let{cat->val effective=com.studiostefan.lifestudio.domain.calendar.MonthlyDisplayPriority.parse(event.monthlyPriority?:cat.monthlyDisplayPriority);DetailLine("Priorité mensuelle",effective.label+(if(event.monthlyPriority!=null)" · individuelle" else " · héritée"))}
+   event.locationText?.takeIf{it.isNotBlank()}?.let{DetailLine("Localisation",it)}
    if(event.startTime!=null)DetailLine("Horaire",event.startTime+(event.endTime?.let{" – "+it}?:""))
    event.recurrence?.let{ref->DetailLine("Récurrence",RecurrenceSummary.format(RecurrenceDefinition(LocalDate.parse(ref.anchorDate),RecurrenceFrequency.valueOf(ref.frequency),ref.interval,ref.untilDate?.let(LocalDate::parse),ref.firstOrdinal)));if(ref.customized)DetailLine("Occurrence","Personnalisée")}
    if(event.taskState!=null)DetailLine("Tâche",when(event.taskState){"TODO"->"À faire";"DONE"->"Réalisée";else->"Annulée"})

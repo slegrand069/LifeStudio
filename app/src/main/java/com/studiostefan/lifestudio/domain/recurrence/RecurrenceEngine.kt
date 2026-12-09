@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** Frequencies supported by the manual recurrence engine. */
-enum class RecurrenceFrequency { DAILY, WEEKLY, MONTHLY, YEARLY }
+enum class RecurrenceFrequency { DAILY, WEEKDAYS, WEEKLY, MONTHLY, YEARLY }
 enum class RecurrenceEditScope { THIS_OCCURRENCE, THIS_AND_FOLLOWING, ENTIRE_SERIES }
 enum class RecurrenceDeleteScope { THIS_OCCURRENCE, THIS_AND_FOLLOWING, ENTIRE_SERIES }
 
@@ -17,6 +17,7 @@ data class RecurrenceDefinition(
 ) {
     init {
         require(interval > 0) { "L’intervalle de récurrence doit être strictement positif." }
+        require(frequency != RecurrenceFrequency.WEEKDAYS || interval == 1) { "La fréquence du lundi au vendredi n’accepte pas d’intervalle personnalisé." }
         require(firstOrdinal >= 0) { "Le rang initial ne peut pas être négatif." }
     }
 
@@ -26,6 +27,7 @@ data class RecurrenceDefinition(
         val amount = Math.multiplyExact(ordinal, interval.toLong())
         val date = when (frequency) {
             RecurrenceFrequency.DAILY -> anchorDate.plusDays(amount)
+            RecurrenceFrequency.WEEKDAYS -> weekdayDateAt(ordinal)
             RecurrenceFrequency.WEEKLY -> anchorDate.plusWeeks(amount)
             RecurrenceFrequency.MONTHLY -> {
                 val month = anchorDate.withDayOfMonth(1).plusMonths(amount)
@@ -66,6 +68,7 @@ data class RecurrenceDefinition(
         if (durationDays == 0L) return false
         val cycleLength = when (frequency) {
             RecurrenceFrequency.DAILY, RecurrenceFrequency.WEEKLY -> 1L
+            RecurrenceFrequency.WEEKDAYS -> 5L
             RecurrenceFrequency.MONTHLY -> 4800L / gcd(4800L, interval.toLong())
             RecurrenceFrequency.YEARLY -> 400L / gcd(400L, interval.toLong())
         }
@@ -108,11 +111,38 @@ data class RecurrenceDefinition(
     private fun estimateOrdinal(date: LocalDate): Long {
         val steps = when (frequency) {
             RecurrenceFrequency.DAILY -> ChronoUnit.DAYS.between(anchorDate, date)
+            RecurrenceFrequency.WEEKDAYS -> return estimateWeekdayOrdinal(date)
             RecurrenceFrequency.WEEKLY -> ChronoUnit.DAYS.between(anchorDate, date) / 7L
             RecurrenceFrequency.MONTHLY -> ChronoUnit.MONTHS.between(anchorDate.withDayOfMonth(1), date.withDayOfMonth(1))
             RecurrenceFrequency.YEARLY -> ChronoUnit.YEARS.between(anchorDate, date)
         }
         return (steps / interval.toLong()).coerceAtLeast(0L)
+    }
+
+    private fun weekdayDateAt(ordinal: Long): LocalDate {
+        val first = firstWeekdayDate()
+        val monday = first.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        val position = Math.addExact((first.dayOfWeek.value - 1).toLong(), ordinal)
+        return monday.plusWeeks(position / 5L).plusDays(position % 5L)
+    }
+
+    private fun firstWeekdayDate(): LocalDate = when (anchorDate.dayOfWeek) {
+        java.time.DayOfWeek.SATURDAY -> anchorDate.plusDays(2)
+        java.time.DayOfWeek.SUNDAY -> anchorDate.plusDays(1)
+        else -> anchorDate
+    }
+
+    private fun estimateWeekdayOrdinal(date: LocalDate): Long {
+        val first = firstWeekdayDate()
+        if (date.isBefore(first)) return firstOrdinal
+        val target = when (date.dayOfWeek) {
+            java.time.DayOfWeek.SATURDAY, java.time.DayOfWeek.SUNDAY -> date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.FRIDAY))
+            else -> date
+        }
+        val firstMonday = first.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        val targetMonday = target.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        val weeks = ChronoUnit.WEEKS.between(firstMonday, targetMonday)
+        return (weeks * 5L + target.dayOfWeek.value - 1L - (first.dayOfWeek.value - 1L)).coerceAtLeast(0L)
     }
 }
 
@@ -120,6 +150,7 @@ object RecurrenceSummary {
     fun format(rule: RecurrenceDefinition): String {
         val cadence = when (rule.frequency) {
             RecurrenceFrequency.DAILY -> if (rule.interval == 1) "Tous les jours" else "Tous les ${rule.interval} jours"
+            RecurrenceFrequency.WEEKDAYS -> "Du lundi au vendredi"
             RecurrenceFrequency.WEEKLY -> if (rule.interval == 1) "Toutes les semaines" else "Toutes les ${rule.interval} semaines"
             RecurrenceFrequency.MONTHLY -> if (rule.interval == 1) "Tous les mois" else "Tous les ${rule.interval} mois"
             RecurrenceFrequency.YEARLY -> if (rule.interval == 1) "Tous les ans" else "Tous les ${rule.interval} ans"

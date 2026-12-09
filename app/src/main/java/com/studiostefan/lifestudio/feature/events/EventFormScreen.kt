@@ -27,6 +27,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 @Composable
 fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, onCategories: () -> Unit, onSaved: () -> Unit) {
@@ -43,6 +45,8 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
     var timeOpen by remember(draft.editingId) { mutableStateOf(draft.startTime != null || draft.endTime != null) }
     var taskOpen by remember(draft.editingId) { mutableStateOf(draft.taskState != null) }
     var numericOpen by remember(draft.editingId) { mutableStateOf(draft.numericValue.isNotBlank() || draft.durationHoursText.isNotBlank() || draft.durationMinutesText.isNotBlank()) }
+    var priorityOpen by remember(draft.editingId) { mutableStateOf(draft.monthlyPriority != null) }
+    var locationOpen by remember(draft.editingId) { mutableStateOf(draft.locationText.isNotBlank()) }
     var descriptionOpen by remember(draft.editingId) { mutableStateOf(draft.description.isNotBlank()) }
     var recurrenceDialogOpen by remember { mutableStateOf(false) }
     var recurrenceSectionOpen by remember(draft.editingId) { mutableStateOf(draft.recurrenceFrequency != null) }
@@ -57,17 +61,17 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
     val value = values.firstOrNull { it.id == draft.valueId }
     val category = value?.let { v -> categories.firstOrNull { it.id == v.categoryId } }
     val displayedMeasureType = if (draft.measurementType == "GENERIC") null else category?.measureType ?: draft.measurementType
-    val dirty = draft.valueId != null || draft.title.isNotBlank() || draft.startDate != vm.date.value.toString() ||
-        draft.startTime != null || draft.endTime != null || draft.description.isNotBlank() ||
-        draft.taskState != null || draft.numericValue.isNotBlank() || draft.durationHoursText.isNotBlank() || draft.durationMinutesText.isNotBlank()
+    val dirty = vm.hasDraftChanges()
     BackHandler { if (dirty) discardDialog = true else onBack() }
     val persistConfirmed: (com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope) -> Unit = { editScope ->
         if (!saving) {
             saving = true
             scope.launch {
                 val result = vm.saveDraft(editScope)
-                saving = false
-                result.onSuccess { onSaved() }.onFailure { vm.saveError.value = it.message ?: "Erreur d’enregistrement." }
+                withContext(Dispatchers.Main.immediate) {
+                    saving = false
+                    result.onSuccess { onSaved() }.onFailure { vm.saveError.value = it.message ?: "Erreur d’enregistrement." }
+                }
             }
         }
     }
@@ -187,15 +191,17 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
                 text = {
                     Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Fréquence de répétition", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        listOf(null to "Jamais", "DAILY" to "Tous les jours", "WEEKLY" to "Toutes les semaines", "MONTHLY" to "Tous les mois", "YEARLY" to "Tous les ans").forEach { (key, label) ->
+                        listOf(null to "Jamais", "DAILY" to "Tous les jours", "WEEKDAYS" to "Du lundi au vendredi", "WEEKLY" to "Toutes les semaines", "MONTHLY" to "Tous les mois", "YEARLY" to "Tous les ans").forEach { (key, label) ->
                             Row(Modifier.fillMaxWidth().clickable { pendingFrequency = key }, verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = pendingFrequency == key, onClick = { pendingFrequency = key }); Text(label)
                             }
                         }
                         if (pendingFrequency != null) {
+                            if (pendingFrequency != "WEEKDAYS")
                             OutlinedTextField(pendingInterval, { value -> if (value.all { it in '0'..'9' }) pendingInterval = value },
                                 Modifier.fillMaxWidth(), label = { Text("Intervalle") }, supportingText = { Text("Entier strictement positif") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                            if (pendingFrequency == "WEEKDAYS") Text("Jours fériés compris", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             HorizontalDivider(Modifier.padding(vertical = 4.dp))
                             Row(Modifier.fillMaxWidth().clickable { pendingUntilDate = null }, verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = pendingUntilDate == null, onClick = { pendingUntilDate = null }); Text("Sans date de fin")
@@ -214,10 +220,10 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
                     }
                 },
                 confirmButton = { TextButton(onClick = {
-                    val interval = pendingInterval.toIntOrNull()
-                    if (pendingFrequency != null && (interval == null || interval <= 0)) recurrenceError = "Saisis un intervalle entier strictement positif."
+                    val interval = if (pendingFrequency == "WEEKDAYS") 1 else pendingInterval.toIntOrNull()
+                    if (pendingFrequency != null && pendingFrequency != "WEEKDAYS" && (interval == null || interval <= 0)) recurrenceError = "Saisis un intervalle entier strictement positif."
                     else if (pendingUntilDate?.let { runCatching { LocalDate.parse(it).isBefore(startDate) }.getOrDefault(true) } == true) recurrenceError = "La fin ne peut pas précéder le début de l’événement."
-                    else { vm.updateDraft { it.copy(recurrenceFrequency = pendingFrequency, recurrenceInterval = if (pendingFrequency == null) 1 else interval ?: 1, recurrenceUntilDate = if (pendingFrequency == null) null else pendingUntilDate) }; recurrenceDialogOpen = false }
+                    else { vm.updateDraft { it.copy(recurrenceFrequency = pendingFrequency, recurrenceInterval = if (pendingFrequency == null || pendingFrequency == "WEEKDAYS") 1 else interval ?: 1, recurrenceUntilDate = if (pendingFrequency == null) null else pendingUntilDate) }; recurrenceDialogOpen = false }
                 }) { Text("Appliquer") } },
                 dismissButton = { TextButton(onClick = { recurrenceDialogOpen = false }) { Text("Annuler") } }
             )
@@ -233,6 +239,16 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
                 if (draft.taskState != null) Row(Modifier.horizontalScroll(rememberScrollState())) {
                     listOf("TODO" to "À faire", "DONE" to "Réalisée", "CANCELLED" to "Annulée").forEach { (key, label) ->
                         FilterChip(draft.taskState == key, { vm.updateDraft { it.copy(taskState = key) } }, label = { Text(label, fontSize = 10.sp) })
+                    }
+                }
+            }
+            val effectivePriority = com.studiostefan.lifestudio.domain.calendar.MonthlyDisplayPriority.parse(draft.monthlyPriority ?: category?.monthlyDisplayPriority)
+            val prioritySummary = draft.monthlyPriority?.let { com.studiostefan.lifestudio.domain.calendar.MonthlyDisplayPriority.parse(it).label + " · individuelle" } ?: ("Héritée · " + effectivePriority.label)
+            Section("Priorité d’affichage", priorityOpen, { priorityOpen = it }, prioritySummary) {
+                Text("Cette priorité concerne uniquement la vue mensuelle.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                listOf(null to ("Héritée de la catégorie · " + effectivePriority.label), "HIGH" to "Haute", "NORMAL" to "Normale", "LOW" to "Basse").forEach { (key, label) ->
+                    Row(Modifier.fillMaxWidth().clickable { vm.updateDraft { it.copy(monthlyPriority = key) } }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = draft.monthlyPriority == key, onClick = { vm.updateDraft { it.copy(monthlyPriority = key) } }); Text(label)
                     }
                 }
             }
@@ -290,6 +306,10 @@ fun EventFormScreen(vm: CalendarViewModel, title: String, onBack: () -> Unit, on
                             label = { Text("Unité") }, singleLine = true)
                     }
                 }
+            }
+            Section("Localisation", locationOpen, { locationOpen = it }, draft.locationText.takeIf { it.isNotBlank() }) {
+                OutlinedTextField(draft.locationText, { text -> vm.updateDraft { it.copy(locationText = text) } }, Modifier.fillMaxWidth(),
+                    label = { Text("Nom du lieu ou adresse") }, placeholder = { Text("Saisir un lieu") }, singleLine = true)
             }
             Section("Description", descriptionOpen, { descriptionOpen = it }, draft.description.takeIf { it.isNotBlank() }) {
                 OutlinedTextField(draft.description, { value -> vm.updateDraft { current -> current.copy(description = value) } },

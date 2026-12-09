@@ -21,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import com.studiostefan.lifestudio.core.data.*
 import com.studiostefan.lifestudio.feature.calendar.CalendarScreen
 import com.studiostefan.lifestudio.feature.calendar.CalendarViewModel
+import com.studiostefan.lifestudio.feature.calendar.MonthlyPriorityScreen
 import com.studiostefan.lifestudio.feature.events.EventFormScreen
 import com.studiostefan.lifestudio.feature.events.CategoryPickerScreen
 import com.studiostefan.lifestudio.feature.events.EmojiPickerScreen
@@ -29,7 +30,8 @@ import com.studiostefan.lifestudio.feature.events.EmojiPickerScreen
  val nav=rememberNavController()
  NavHost(navController=nav,startDestination="calendar",modifier=Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))){
   composable("calendar"){CalendarScreen(vm,prefs){route->when(route){"event-create"->{vm.beginCreate();nav.navigate("event-form")};else->nav.navigate(route)}}}
-  composable("settings"){SettingsDestination(prefs,vm){nav.popBackStack()}}
+  composable("settings"){SettingsDestination(prefs,vm,onBack={nav.popBackStack()},onPriorities={nav.navigate("monthly-priorities")})}
+  composable("monthly-priorities"){MonthlyPriorityScreen(vm){nav.popBackStack()}}
   composable("event-form"){EventFormScreen(vm,if(vm.draft.value.editingId==null)"Nouvel événement" else "Modifier l’événement",onBack={nav.popBackStack()},onCategories={nav.navigate("category-picker")},onSaved={nav.navigate("calendar"){popUpTo("calendar"){inclusive=false};launchSingleTop=true}})}
   composable("category-picker"){CategoryPickerScreen(vm,onBack={nav.popBackStack()},onChooseEmoji={nav.navigate("emoji-picker")})}
   composable("emoji-picker"){EmojiPickerScreen(vm,onBack={nav.popBackStack()},onSelected={nav.popBackStack()})}
@@ -37,11 +39,13 @@ import com.studiostefan.lifestudio.feature.events.EmojiPickerScreen
   composable("notes"){PlaceholderDestination("Notes Markdown"){nav.popBackStack()}}
  }
 }
-@Composable private fun SettingsDestination(prefs:UserPreferences,vm:CalendarViewModel,onBack:()->Unit){
+@Composable private fun SettingsDestination(prefs:UserPreferences,vm:CalendarViewModel,onBack:()->Unit,onPriorities:()->Unit){
  Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)){
   Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFF395979)).windowInsetsPadding(WindowInsets.statusBars).height(56.dp).padding(start=8.dp,end=16.dp),verticalAlignment=Alignment.CenterVertically){IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Retour",tint=androidx.compose.ui.graphics.Color.White)};Text("Paramètres",style=MaterialTheme.typography.titleLarge,color=androidx.compose.ui.graphics.Color.White)}
   Text("Thème",Modifier.padding(start=16.dp,top=24.dp,bottom=8.dp),style=MaterialTheme.typography.titleMedium)
   ThemeChoice.entries.forEach{choice->Row(Modifier.fillMaxWidth().clickable{vm.setTheme(choice)}.padding(horizontal=16.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(selected=prefs.theme==choice,onClick={vm.setTheme(choice)});Text(when(choice){ThemeChoice.LIGHT->"Clair";ThemeChoice.DARK->"Sombre";ThemeChoice.SYSTEM->"Automatique selon Android"})}}
+  Text("Calendrier",Modifier.padding(start=16.dp,top=12.dp,bottom=4.dp),style=MaterialTheme.typography.titleMedium)
+  Row(Modifier.fillMaxWidth().clickable(onClick=onPriorities).padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Text("Priorités mensuelles",Modifier.weight(1f));Text("›",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)}
   HorizontalDivider(Modifier.padding(vertical=12.dp))
   Row(Modifier.fillMaxWidth().clickable{vm.setDemo(!prefs.demoMode)}.padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){Switch(checked=prefs.demoMode,onCheckedChange=vm::setDemo);Spacer(Modifier.width(12.dp));Column{Text("Données de démonstration");Text("Fictives et séparées des données personnelles",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurface.copy(.65f))}}
  }

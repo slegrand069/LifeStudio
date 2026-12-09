@@ -26,6 +26,7 @@ import com.studiostefan.lifestudio.core.data.*
 import com.studiostefan.lifestudio.feature.events.EventDetailsBottomSheet
 import com.studiostefan.lifestudio.domain.calendar.CalendarMath
 import com.studiostefan.lifestudio.domain.calendar.CalendarEventRules
+import com.studiostefan.lifestudio.domain.calendar.MonthlyDisplayPriority
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -87,7 +88,7 @@ private val ColorWhite get()=androidx.compose.ui.graphics.Color.White
 }
 @Composable private fun SectionLabel(label:String){Column(Modifier.fillMaxWidth().padding(horizontal=16.dp)){Text(label,Modifier.padding(top=10.dp,bottom=8.dp),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurface.copy(.68f));HorizontalDivider(color=MaterialTheme.colorScheme.outline)}}
 @Composable private fun EventRow(e:EventEntity,values:List<CategoryValueEntity>,date:LocalDate,setState:(EventEntity,String?)->Unit,onOpen:(EventEntity)->Unit){
- val value=v(values,e.valueId);var menu by remember{mutableStateOf(false)};val dateKey=date.toString();val timeLabel=when(dateKey){e.startDate->e.startTime?.let{if(e.endDate==dateKey&&e.endTime!=null)it+" – "+e.endTime else it};e.endDate->e.endTime;else->null}
+ val value=v(values,e.valueId);var menu by remember{mutableStateOf(false)};val timeLabel=CalendarEventRules.timeLabel(e,date)
  Row(Modifier.fillMaxWidth().height(57.dp).clickable{onOpen(e)}.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
   Text(value?.emoji?:"•",fontSize=22.sp,modifier=Modifier.width(32.dp));Column(Modifier.weight(1f)){Text(e.title,style=MaterialTheme.typography.bodyLarge,maxLines=1,overflow=TextOverflow.Ellipsis);if(timeLabel!=null)Text(timeLabel,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurface.copy(.64f))}
   if(e.recurrence!=null) Icon(Icons.Default.Repeat,"Récurrent",Modifier.size(16.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -99,17 +100,26 @@ private fun stateColor(state:String)=when(state){"DONE"->androidx.compose.ui.gra
 private fun v(values:List<CategoryValueEntity>,id:String)=values.firstOrNull{it.id==id}
 
 @Composable private fun WeekView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,noteDates:Set<String>,openDay:(LocalDate)->Unit,open:(EventEntity)->Unit){
- val days=CalendarMath.weekDays(date);Column(Modifier.fillMaxSize()){
+ val days=CalendarMath.weekDays(date)
+ val scroll=rememberScrollState()
+ Column(Modifier.fillMaxSize()){
   Row(Modifier.fillMaxWidth().height(76.dp).background(MaterialTheme.colorScheme.surface)){days.forEach{d->DayHeader(d,date,d.toString() in noteDates,Modifier.weight(1f)){openDay(d)}}}
-  Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState())){days.forEach{d->
-   val list=CalendarEventRules.forWeekDay(d,events,categories,values)
-   Column(Modifier.weight(1f).fillMaxHeight().defaultMinSize(minHeight=500.dp).background(if(d.dayOfWeek.value>=6||isHoliday(d))MaterialTheme.colorScheme.secondary.copy(.4f) else MaterialTheme.colorScheme.background).border(width=.35.dp,color=MaterialTheme.colorScheme.outline)){
-    list.forEachIndexed{index,e->if(index>0&&e.startTime!=null&&list[index-1].startTime==null)HorizontalDivider(Modifier.padding(horizontal=6.dp),color=MaterialTheme.colorScheme.outline);Box(Modifier.fillMaxWidth().height(48.dp).clickable{open(e)},contentAlignment=Alignment.Center){Text(values.firstOrNull{it.id==e.valueId}?.emoji?:"•",fontSize=24.sp);if(e.taskState!=null)Box(Modifier.align(Alignment.BottomEnd).padding(end=4.dp,bottom=3.dp).size(14.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.secondary),contentAlignment=Alignment.Center){Text(when(e.taskState){"DONE"->"✓";"CANCELLED"->"×";else->"○"},fontSize=9.sp,lineHeight=10.sp,color=stateColor(e.taskState))}}}
+  BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+   val lists=remember(days,events,categories,values){days.map{d->CalendarEventRules.forWeekDay(d,events,categories,values)}}
+   val maxEvents=lists.maxOfOrNull{it.size}?:0
+   val contentHeight=maxOf(maxHeight,(maxEvents*48+2).dp)
+   Row(Modifier.fillMaxSize().verticalScroll(scroll)) {
+    days.forEachIndexed{dayIndex,d->
+     val list=lists[dayIndex]
+     Column(Modifier.weight(1f).height(contentHeight).background(if(d.dayOfWeek.value>=6||isHoliday(d))MaterialTheme.colorScheme.secondary.copy(.4f) else MaterialTheme.colorScheme.background).border(width=.35.dp,color=MaterialTheme.colorScheme.outline)){
+      list.forEachIndexed{index,e->if(index>0&&e.startTime!=null&&list[index-1].startTime==null)HorizontalDivider(Modifier.padding(horizontal=6.dp),color=MaterialTheme.colorScheme.outline);Box(Modifier.fillMaxWidth().height(48.dp).clickable{open(e)},contentAlignment=Alignment.Center){Text(values.firstOrNull{it.id==e.valueId}?.emoji?:"•",fontSize=24.sp);if(e.taskState!=null)Box(Modifier.align(Alignment.BottomEnd).padding(end=4.dp,bottom=3.dp).size(14.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.secondary),contentAlignment=Alignment.Center){Text(when(e.taskState){"DONE"->"✓";"CANCELLED"->"×";else->"○"},fontSize=9.sp,lineHeight=10.sp,color=stateColor(e.taskState))}}}
+     }
+    }
    }
-  }}
+   HorizontalDivider(Modifier.align(Alignment.BottomCenter),thickness=1.dp,color=MaterialTheme.colorScheme.outline)
+  }
  }
-}
-@Composable private fun DayHeader(d:LocalDate,selected:LocalDate,hasNote:Boolean,modifier:Modifier=Modifier,onClick:()->Unit){val today=d==LocalDate.now();val adjacent=d.month!=selected.month;Column(modifier.height(76.dp).clickable(onClick=onClick).background(if(d.dayOfWeek.value>=6||isHoliday(d))MaterialTheme.colorScheme.secondary.copy(.4f) else MaterialTheme.colorScheme.surface),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT,fr).replaceFirstChar{it.uppercase(fr)},fontSize=11.sp,color=MaterialTheme.colorScheme.onSurface.copy(.68f));Box(Modifier.padding(top=4.dp).size(28.dp).clip(CircleShape).background(if(today)MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent),contentAlignment=Alignment.Center){Text(d.dayOfMonth.toString(),fontSize=14.sp,color=if(today)MaterialTheme.colorScheme.onPrimary else if(adjacent)MaterialTheme.colorScheme.onSurface.copy(.4f) else MaterialTheme.colorScheme.onSurface,fontWeight=if(today)FontWeight.Bold else FontWeight.Normal)};if(hasNote)Image(painterResource(com.studiostefan.lifestudio.R.drawable.ic_note_figma),null,Modifier.size(24.dp)) }
+}@Composable private fun DayHeader(d:LocalDate,selected:LocalDate,hasNote:Boolean,modifier:Modifier=Modifier,onClick:()->Unit){val today=d==LocalDate.now();val adjacent=d.month!=selected.month;Column(modifier.height(76.dp).clickable(onClick=onClick).background(if(d.dayOfWeek.value>=6||isHoliday(d))MaterialTheme.colorScheme.secondary.copy(.4f) else MaterialTheme.colorScheme.surface),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT,fr).replaceFirstChar{it.uppercase(fr)},fontSize=11.sp,color=MaterialTheme.colorScheme.onSurface.copy(.68f));Box(Modifier.padding(top=4.dp).size(28.dp).clip(CircleShape).background(if(today)MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent),contentAlignment=Alignment.Center){Text(d.dayOfMonth.toString(),fontSize=14.sp,color=if(today)MaterialTheme.colorScheme.onPrimary else if(adjacent)MaterialTheme.colorScheme.onSurface.copy(.4f) else MaterialTheme.colorScheme.onSurface,fontWeight=if(today)FontWeight.Bold else FontWeight.Normal)};if(hasNote)Image(painterResource(com.studiostefan.lifestudio.R.drawable.ic_note_figma),null,Modifier.size(24.dp)) }
 }
 
 @Composable private fun MonthView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,noteDates:Set<String>,select:(LocalDate)->Unit){

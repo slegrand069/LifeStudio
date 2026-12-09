@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.Flow
 @Entity(tableName="category_families", indices=[Index(value=["systemCode"],unique=true)])
 data class CategoryFamilyEntity(@PrimaryKey val id:String,val name:String,val priority:Int,val systemCode:String?=null,val seedKey:String?=null)
 @Entity(tableName="categories",foreignKeys=[ForeignKey(entity=CategoryFamilyEntity::class,parentColumns=["id"],childColumns=["familyId"],onDelete=ForeignKey.RESTRICT)],indices=[Index("familyId"),Index(value=["familyId","normalizedName"],unique=true),Index(value=["systemCode"],unique=true)])
-data class CategoryEntity(@PrimaryKey val id:String,val familyId:String,val name:String,val priority:Int,val showWeekly:Boolean=true,val showMonthly:Boolean=true,val systemCode:String?=null,val normalizedName:String=CanonicalNames.of(name),val seedKey:String?=null,@ColumnInfo(defaultValue="1") val isEnabled:Boolean=true,val measureType:String?=null,val measureUnit:String?=null,@ColumnInfo(defaultValue="0") val measureRequired:Boolean=false)
+data class CategoryEntity(@PrimaryKey val id:String,val familyId:String,val name:String,val priority:Int,val showWeekly:Boolean=true,val showMonthly:Boolean=true,val systemCode:String?=null,val normalizedName:String=CanonicalNames.of(name),val seedKey:String?=null,@ColumnInfo(defaultValue="1") val isEnabled:Boolean=true,val measureType:String?=null,val measureUnit:String?=null,@ColumnInfo(defaultValue="0") val measureRequired:Boolean=false,@ColumnInfo(defaultValue="'NORMAL'") val monthlyDisplayPriority:String="NORMAL") {
+ init { require(monthlyDisplayPriority in setOf("HIGH","NORMAL","LOW")) }
+}
 @Entity(tableName="category_values",foreignKeys=[ForeignKey(entity=CategoryEntity::class,parentColumns=["id"],childColumns=["categoryId"],onDelete=ForeignKey.RESTRICT)],indices=[Index("categoryId"),Index(value=["systemCode"],unique=true)])
 data class CategoryValueEntity(@PrimaryKey val id:String,val categoryId:String,val emoji:String,val meaning:String,val priority:Int,val systemCode:String?=null,val seedKey:String?=null,@ColumnInfo(defaultValue="1") val isEnabled:Boolean=true)
 @Entity(tableName="category_recents",foreignKeys=[ForeignKey(entity=CategoryEntity::class,parentColumns=["id"],childColumns=["categoryId"],onDelete=ForeignKey.CASCADE)],indices=[Index("lastUsedAt")])
@@ -19,9 +21,9 @@ data class CategoryRecentEntity(@PrimaryKey val categoryId:String,val lastUsedAt
 data class RecurrenceRef(val seriesId:String,val ordinal:Long,val customized:Boolean,val frequency:String,val interval:Int,val untilDate:String?,val anchorDate:String,val firstOrdinal:Long,val isSeries:Boolean=false)
 
 @Entity(tableName="events",indices=[Index("startDate"),Index("endDate"),Index("valueId")],foreignKeys=[ForeignKey(entity=CategoryValueEntity::class,parentColumns=["id"],childColumns=["valueId"],onDelete=ForeignKey.RESTRICT)])
-data class EventEntity(@PrimaryKey val id:String,val valueId:String,val title:String,val startDate:String,val endDate:String,val startTime:String?=null,val endTime:String?=null,val description:String="",val taskState:String?=null,val source:String="PERSONAL",val numericValue:String?=null,val numericUnit:String?=null,val createdAt:String=Instant.now().toString(),val updatedAt:String=Instant.now().toString(),val measurementType:String?=null,val durationMinutes:Int?=null){
+data class EventEntity(@PrimaryKey val id:String,val valueId:String,val title:String,val startDate:String,val endDate:String,val startTime:String?=null,val endTime:String?=null,val description:String="",val taskState:String?=null,val source:String="PERSONAL",val numericValue:String?=null,val numericUnit:String?=null,val createdAt:String=Instant.now().toString(),val updatedAt:String=Instant.now().toString(),val measurementType:String?=null,val durationMinutes:Int?=null,val monthlyPriority:String?=null,val locationText:String?=null){
  @field:Ignore var recurrence:RecurrenceRef?=null
- init { require(durationMinutes == null || durationMinutes >= 0); require(durationMinutes == null || numericValue == null); require(measurementType != "DURATION" || numericValue == null) }
+ init { require(durationMinutes == null || durationMinutes >= 0); require(durationMinutes == null || numericValue == null); require(measurementType != "DURATION" || numericValue == null); require(monthlyPriority == null || monthlyPriority in setOf("HIGH","NORMAL","LOW")) }
 }
 @Entity(tableName="recurrence_rules",foreignKeys=[ForeignKey(entity=EventEntity::class,parentColumns=["id"],childColumns=["seriesEventId"],onDelete=ForeignKey.CASCADE)])
 data class RecurrenceRuleEntity(@PrimaryKey val seriesEventId:String,val frequency:String,val interval:Int,val untilDate:String?=null,val anchorDate:String,val firstOrdinal:Long=0)
@@ -32,7 +34,8 @@ data class OccurrenceExceptionEntity(
  val valueId:String?=null,val title:String?=null,val startDate:String?=null,val endDate:String?=null,
  val startTime:String?=null,val endTime:String?=null,val description:String?=null,val taskState:String?=null,
  val numericValue:String?=null,val numericUnit:String?=null,val measurementType:String?=null,val durationMinutes:Int?=null,
- val updatedAt:String=Instant.now().toString()
+ val updatedAt:String=Instant.now().toString(),
+ val monthlyPriority:String?=null,val locationText:String?=null
 )
 
 @Entity(tableName="daily_notes") data class DailyNoteEntity(@PrimaryKey val date:String,val markdown:String)
@@ -45,6 +48,7 @@ data class OccurrenceExceptionEntity(
  @Query("SELECT * FROM category_families ORDER BY priority,name") fun families():Flow<List<CategoryFamilyEntity>>
  @Query("SELECT * FROM category_families") suspend fun allFamilies():List<CategoryFamilyEntity>
  @Query("SELECT * FROM categories") suspend fun allCategories():List<CategoryEntity>
+ @Query("SELECT * FROM categories WHERE id=:id LIMIT 1") suspend fun category(id:String):CategoryEntity?
  @Query("SELECT * FROM category_values") suspend fun allValues():List<CategoryValueEntity>
  @Query("SELECT * FROM category_recents ORDER BY lastUsedAt DESC LIMIT 12") fun recents():Flow<List<CategoryRecentEntity>>
  @Query("SELECT * FROM events WHERE id=:id LIMIT 1") suspend fun event(id:String):EventEntity?
@@ -84,7 +88,7 @@ data class OccurrenceExceptionEntity(
  @Transaction suspend fun insertCategoryWithValue(c:CategoryEntity,v:CategoryValueEntity){require(insertCategory(c)!=-1L){"Une catégorie de ce nom existe déjà dans cette famille."};require(insertValue(v)!=-1L){"La valeur de catégorie existe déjà."}}
 }
 
-@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class],version=4,exportSchema=true)
+@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class],version=5,exportSchema=true)
 abstract class AppDatabase:RoomDatabase(){
  abstract fun calendarDao():CalendarDao
  companion object {
@@ -121,7 +125,14 @@ abstract class AppDatabase:RoomDatabase(){
    db.execSQL("CREATE TABLE IF NOT EXISTS occurrence_exceptions (seriesEventId TEXT NOT NULL,occurrenceOrdinal INTEGER NOT NULL,kind TEXT NOT NULL,overrideMask INTEGER NOT NULL, valueId TEXT,title TEXT,startDate TEXT,endDate TEXT,startTime TEXT,endTime TEXT,description TEXT,taskState TEXT,numericValue TEXT,numericUnit TEXT,measurementType TEXT,durationMinutes INTEGER,updatedAt TEXT NOT NULL,PRIMARY KEY(seriesEventId,occurrenceOrdinal),FOREIGN KEY(seriesEventId) REFERENCES recurrence_rules(seriesEventId) ON UPDATE NO ACTION ON DELETE CASCADE)")
    db.execSQL("CREATE INDEX IF NOT EXISTS index_occurrence_exceptions_seriesEventId ON occurrence_exceptions(seriesEventId)")
   }}
-  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4).build()
+  val MIGRATION_4_5=object:Migration(4,5){override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+   db.execSQL("ALTER TABLE categories ADD COLUMN monthlyDisplayPriority TEXT NOT NULL DEFAULT 'NORMAL'")
+   db.execSQL("ALTER TABLE events ADD COLUMN monthlyPriority TEXT")
+   db.execSQL("ALTER TABLE events ADD COLUMN locationText TEXT")
+   db.execSQL("ALTER TABLE occurrence_exceptions ADD COLUMN monthlyPriority TEXT")
+   db.execSQL("ALTER TABLE occurrence_exceptions ADD COLUMN locationText TEXT")
+  }}
+  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5).build()
  }
 }
 class CalendarRepository(private val db:AppDatabase,private val assets:AssetManager?=null){
@@ -130,13 +141,14 @@ class CalendarRepository(private val db:AppDatabase,private val assets:AssetMana
  fun eventsOn(date:LocalDate)=eventsBetween(date,date)
  fun eventsBetween(start:LocalDate,end:LocalDate)=kotlinx.coroutines.flow.combine(dao.observeAllEvents(),dao.observeRecurrenceRules(),dao.observeOccurrenceExceptions()){events,rules,exceptions->RecurringEventProjector.project(events,rules,exceptions,start,end)}
  fun categories()=dao.categories();fun values()=dao.values();fun families()=dao.families();fun recents()=dao.recents();fun notes()=dao.allNotes()
+ suspend fun updateCategoryMonthlyPriority(categoryId:String,priority:String){require(priority in setOf("HIGH","NORMAL","LOW"));db.withTransaction{val category=requireNotNull(dao.category(categoryId));require(dao.updateCategory(category.copy(monthlyDisplayPriority=priority))==1)}}
  suspend fun hasNote(date:LocalDate)=dao.hasNote(date.toString())
  suspend fun setTaskState(event:EventEntity,state:String?){
   val ref=event.recurrence
   if(ref==null)dao.setTaskState(event.id,state) else db.withTransaction{
    val old=dao.exceptionsForSeries(ref.seriesId).firstOrNull{it.occurrenceOrdinal==ref.ordinal}
    val mask=(old?.overrideMask?:0) or OccurrenceOverride.TASK_STATE
-   dao.upsertOccurrenceException(OccurrenceExceptionEntity(ref.seriesId,ref.ordinal,"OVERRIDE",mask,old?.valueId,old?.title,old?.startDate,old?.endDate,old?.startTime,old?.endTime,old?.description,state,old?.numericValue,old?.numericUnit,old?.measurementType,old?.durationMinutes))
+   dao.upsertOccurrenceException((old ?: OccurrenceExceptionEntity(ref.seriesId,ref.ordinal,"OVERRIDE")).copy(kind="OVERRIDE",overrideMask=mask,taskState=state,updatedAt=Instant.now().toString()))
   }
  }
  suspend fun saveEvent(e:EventEntity,creating:Boolean){db.withTransaction{if(creating)dao.insertEvent(e)else require(dao.updateEvent(e)==1){"Événement introuvable pour la modification."};dao.value(e.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}}}
@@ -155,7 +167,9 @@ class CalendarRepository(private val db:AppDatabase,private val assets:AssetMana
    if(event.numericUnit!=base.numericUnit)mask=mask or OccurrenceOverride.NUMERIC_UNIT
    if(event.measurementType!=base.measurementType)mask=mask or OccurrenceOverride.MEASUREMENT_TYPE
    if(event.durationMinutes!=base.durationMinutes)mask=mask or OccurrenceOverride.DURATION_MINUTES
-   if(mask==0)dao.deleteOccurrenceException(seriesId,ordinal) else dao.upsertOccurrenceException(OccurrenceExceptionEntity(seriesId,ordinal,"OVERRIDE",mask,event.valueId,event.title,event.startDate,event.endDate,event.startTime,event.endTime,event.description,event.taskState,event.numericValue,event.numericUnit,event.measurementType,event.durationMinutes))
+   if(event.monthlyPriority!=base.monthlyPriority)mask=mask or OccurrenceOverride.MONTHLY_PRIORITY
+   if(event.locationText.orEmpty()!=base.locationText.orEmpty())mask=mask or OccurrenceOverride.LOCATION
+   if(mask==0)dao.deleteOccurrenceException(seriesId,ordinal) else dao.upsertOccurrenceException(OccurrenceExceptionEntity(seriesId,ordinal,"OVERRIDE",mask,event.valueId,event.title,event.startDate,event.endDate,event.startTime,event.endTime,event.description,event.taskState,event.numericValue,event.numericUnit,event.measurementType,event.durationMinutes,monthlyPriority=event.monthlyPriority,locationText=event.locationText))
    dao.value(event.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}
   }}
  suspend fun deleteEvent(id:String){dao.event(id)?.let{dao.deleteEvent(it)}}
@@ -183,7 +197,7 @@ class CalendarRepository(private val db:AppDatabase,private val assets:AssetMana
      val newDefinition=com.studiostefan.lifestudio.domain.recurrence.RecurrenceDefinition(anchor,requestedFrequency,interval,untilDate?.let(LocalDate::parse),first)
      dao.exceptionsForSeries(seriesId).forEach{exception->require(untilDate==null || !newDefinition.dateAt(exception.occurrenceOrdinal).isAfter(LocalDate.parse(untilDate))){"La nouvelle fin de série rendrait invisible une exception. Prolonge la série ou traite ces exceptions avant de continuer."}}
      val newStart=if(reanchor)anchor else LocalDate.parse(root.startDate)
-     val updated=root.copy(valueId=event.valueId,title=event.title,startDate=newStart.toString(),endDate=newStart.plusDays(duration).toString(),startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState?.let{"TODO"},numericValue=event.numericValue,numericUnit=event.numericUnit,measurementType=event.measurementType,durationMinutes=event.durationMinutes,updatedAt=Instant.now().toString())
+     val updated=root.copy(valueId=event.valueId,title=event.title,startDate=newStart.toString(),endDate=newStart.plusDays(duration).toString(),startTime=event.startTime,endTime=event.endTime,description=event.description,taskState=event.taskState?.let{"TODO"},numericValue=event.numericValue,numericUnit=event.numericUnit,measurementType=event.measurementType,durationMinutes=event.durationMinutes,monthlyPriority=event.monthlyPriority,locationText=event.locationText,updatedAt=Instant.now().toString())
      dao.updateEvent(updated);dao.upsertRecurrenceRule(newRule);dao.value(event.valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}
     }
     com.studiostefan.lifestudio.domain.recurrence.RecurrenceEditScope.THIS_AND_FOLLOWING -> {
@@ -228,7 +242,9 @@ class CalendarRepository(private val db:AppDatabase,private val assets:AssetMana
   val numericUnit=merge(OccurrenceOverride.NUMERIC_UNIT,event.numericUnit,base.numericUnit,previous?.numericUnit)
   val measurementType=merge(OccurrenceOverride.MEASUREMENT_TYPE,event.measurementType,base.measurementType,previous?.measurementType)
   val durationMinutes=merge(OccurrenceOverride.DURATION_MINUTES,event.durationMinutes,base.durationMinutes,previous?.durationMinutes)
-  if(mask==0)dao.deleteOccurrenceException(seriesId,ordinal) else dao.upsertOccurrenceException(OccurrenceExceptionEntity(seriesId,ordinal,"OVERRIDE",mask,valueId,title,startDate,endDate,startTime,endTime,description,taskState,numericValue,numericUnit,measurementType,durationMinutes))
+  val monthlyPriority=merge(OccurrenceOverride.MONTHLY_PRIORITY,event.monthlyPriority,base.monthlyPriority,previous?.monthlyPriority)
+  val locationText=merge(OccurrenceOverride.LOCATION,event.locationText?.takeIf{it.isNotBlank()},base.locationText?.takeIf{it.isNotBlank()},previous?.locationText)
+  if(mask==0)dao.deleteOccurrenceException(seriesId,ordinal) else dao.upsertOccurrenceException(OccurrenceExceptionEntity(seriesId,ordinal,"OVERRIDE",mask,valueId,title,startDate,endDate,startTime,endTime,description,taskState,numericValue,numericUnit,measurementType,durationMinutes,monthlyPriority=monthlyPriority,locationText=locationText))
   dao.value(valueId)?.let{dao.upsertRecent(CategoryRecentEntity(it.categoryId,System.currentTimeMillis()))}
  }
  suspend fun event(id:String)=dao.event(id)

@@ -2,6 +2,7 @@ package com.studiostefan.lifestudio.domain.recurrence
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,6 +41,32 @@ class RecurrenceEngineTest {
         assertEquals(false, separate.hasOverlappingOccurrences(2))
     }
 
+
+    @Test fun weekdaysSkipWeekendsAndIncludePublicHolidays() {
+        val friday = RecurrenceDefinition(LocalDate.parse("2026-12-24"), RecurrenceFrequency.WEEKDAYS)
+        assertEquals(listOf("2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30"),
+            (0L..4L).map { friday.dateAt(it).toString() })
+        val saturday = RecurrenceDefinition(LocalDate.parse("2026-12-26"), RecurrenceFrequency.WEEKDAYS)
+        assertEquals(listOf("2026-12-28", "2026-12-29", "2026-12-30"), (0L..2L).map { saturday.dateAt(it).toString() })
+        val sunday = RecurrenceDefinition(LocalDate.parse("2026-12-27"), RecurrenceFrequency.WEEKDAYS)
+        assertEquals(LocalDate.parse("2026-12-28"), sunday.dateAt(0))
+    }
+
+    @Test fun weekdaysCanBeConsultedFarAheadAndEndDateIsInclusive() {
+        val rule = RecurrenceDefinition(LocalDate.parse("2026-12-26"), RecurrenceFrequency.WEEKDAYS, untilDate = LocalDate.parse("2027-01-04"))
+        val dates = rule.overlappingOrdinals(LocalDate.parse("2026-12-28"), LocalDate.parse("2027-01-04"), 0).map { rule.dateAt(it) }
+        assertEquals(listOf(LocalDate.parse("2026-12-28"), LocalDate.parse("2026-12-29"), LocalDate.parse("2026-12-30"),
+            LocalDate.parse("2026-12-31"), LocalDate.parse("2027-01-01"), LocalDate.parse("2027-01-04")), dates)
+        assertEquals(LocalDate.parse("2027-01-04"), rule.dateAt(rule.firstOrdinalOnOrAfter(LocalDate.parse("2027-01-04"))))
+    }
+
+    @Test fun weekdaysRejectCustomIntervalsAndHaveNoWeekendOverlap() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RecurrenceDefinition(LocalDate.parse("2026-12-07"), RecurrenceFrequency.WEEKDAYS, interval = 2)
+        }
+        val rule = RecurrenceDefinition(LocalDate.parse("2026-12-07"), RecurrenceFrequency.WEEKDAYS)
+        assertEquals(listOf(1, 2, 3, 4, 5), (0L..4L).map { rule.dateAt(it).dayOfWeek.value })
+    }
     @Test fun finiteSeriesOnlyWarnsWhenItContainsAnOverlappingPair() {
         val oneOccurrence = RecurrenceDefinition(LocalDate.parse("2026-01-10"), RecurrenceFrequency.DAILY, 1, LocalDate.parse("2026-01-10"))
         val twoOccurrences = oneOccurrence.copy(untilDate = LocalDate.parse("2026-01-11"))

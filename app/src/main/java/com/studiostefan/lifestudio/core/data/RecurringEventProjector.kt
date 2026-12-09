@@ -19,6 +19,8 @@ object OccurrenceOverride {
     const val NUMERIC_UNIT = 1 shl 9
     const val MEASUREMENT_TYPE = 1 shl 10
     const val DURATION_MINUTES = 1 shl 11
+    const val MONTHLY_PRIORITY = 1 shl 12
+    const val LOCATION = 1 shl 13
 }
 
 object RecurringEventProjector {
@@ -112,6 +114,8 @@ object RecurringEventProjector {
                 numericUnit = if (mask and OccurrenceOverride.NUMERIC_UNIT != 0) e.numericUnit else event.numericUnit,
                 measurementType = if (mask and OccurrenceOverride.MEASUREMENT_TYPE != 0) e.measurementType else event.measurementType,
                 durationMinutes = if (mask and OccurrenceOverride.DURATION_MINUTES != 0) e.durationMinutes else event.durationMinutes,
+                monthlyPriority = if (mask and OccurrenceOverride.MONTHLY_PRIORITY != 0) e.monthlyPriority else event.monthlyPriority,
+                locationText = if (mask and OccurrenceOverride.LOCATION != 0) e.locationText.orEmpty() else event.locationText,
             )
 
         }
