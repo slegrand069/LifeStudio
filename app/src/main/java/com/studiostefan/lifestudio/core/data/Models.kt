@@ -20,8 +20,8 @@ data class CategoryValueEntity(@PrimaryKey val id:String,val categoryId:String,v
 data class CategoryRecentEntity(@PrimaryKey val categoryId:String,val lastUsedAt:Long)
 data class RecurrenceRef(val seriesId:String,val ordinal:Long,val customized:Boolean,val frequency:String,val interval:Int,val untilDate:String?,val anchorDate:String,val firstOrdinal:Long,val isSeries:Boolean=false)
 
-@Entity(tableName="events",indices=[Index("startDate"),Index("endDate"),Index("valueId")],foreignKeys=[ForeignKey(entity=CategoryValueEntity::class,parentColumns=["id"],childColumns=["valueId"],onDelete=ForeignKey.RESTRICT)])
-data class EventEntity(@PrimaryKey val id:String,val valueId:String,val title:String,val startDate:String,val endDate:String,val startTime:String?=null,val endTime:String?=null,val description:String="",val taskState:String?=null,val source:String="PERSONAL",val numericValue:String?=null,val numericUnit:String?=null,val createdAt:String=Instant.now().toString(),val updatedAt:String=Instant.now().toString(),val measurementType:String?=null,val durationMinutes:Int?=null,val monthlyPriority:String?=null,val locationText:String?=null){
+@Entity(tableName="events",indices=[Index("startDate"),Index("endDate"),Index("valueId"),Index(value=["reviewDate","reviewItemId"],unique=true)],foreignKeys=[ForeignKey(entity=CategoryValueEntity::class,parentColumns=["id"],childColumns=["valueId"],onDelete=ForeignKey.RESTRICT)])
+data class EventEntity(@PrimaryKey val id:String,val valueId:String,val title:String,val startDate:String,val endDate:String,val startTime:String?=null,val endTime:String?=null,val description:String="",val taskState:String?=null,val source:String="PERSONAL",val numericValue:String?=null,val numericUnit:String?=null,val createdAt:String=Instant.now().toString(),val updatedAt:String=Instant.now().toString(),val measurementType:String?=null,val durationMinutes:Int?=null,val monthlyPriority:String?=null,val locationText:String?=null,val reviewDate:String?=null,val reviewItemId:String?=null){
  @field:Ignore var recurrence:RecurrenceRef?=null
  init { require(durationMinutes == null || durationMinutes >= 0); require(durationMinutes == null || numericValue == null); require(measurementType != "DURATION" || numericValue == null); require(monthlyPriority == null || monthlyPriority in setOf("HIGH","NORMAL","LOW")) }
 }
@@ -39,6 +39,9 @@ data class OccurrenceExceptionEntity(
 )
 
 @Entity(tableName="daily_notes") data class DailyNoteEntity(@PrimaryKey val date:String,val markdown:String)
+@Entity(tableName="daily_reviews") data class DailyReviewEntity(@PrimaryKey val date:String,val createdAt:String=Instant.now().toString(),val updatedAt:String=Instant.now().toString())
+@Entity(tableName="daily_review_config",foreignKeys=[ForeignKey(entity=CategoryEntity::class,parentColumns=["id"],childColumns=["categoryId"],onDelete=ForeignKey.RESTRICT)],indices=[Index(value=["categoryId"],unique=true),Index(value=["section","sortOrder"])])
+data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:String,val section:String,val sortOrder:Int,val enabled:Boolean=true)
 
 @Dao interface CalendarDao {
  @Query("SELECT * FROM events WHERE startDate <= :date AND endDate >= :date ORDER BY startTime IS NOT NULL,startTime,title") fun eventsOn(date:String):Flow<List<EventEntity>>
@@ -53,6 +56,19 @@ data class OccurrenceExceptionEntity(
  @Query("SELECT * FROM category_recents ORDER BY lastUsedAt DESC LIMIT 12") fun recents():Flow<List<CategoryRecentEntity>>
  @Query("SELECT * FROM events WHERE id=:id LIMIT 1") suspend fun event(id:String):EventEntity?
  @Query("SELECT * FROM daily_notes WHERE date=:date LIMIT 1") suspend fun note(date:String):DailyNoteEntity?
+ @Query("SELECT * FROM daily_reviews WHERE date=:date LIMIT 1") suspend fun dailyReview(date:String):DailyReviewEntity?
+ @Query("SELECT * FROM daily_reviews ORDER BY date") fun dailyReviews():Flow<List<DailyReviewEntity>>
+ @Query("SELECT * FROM daily_review_config ORDER BY section,sortOrder") fun dailyReviewConfig():Flow<List<DailyReviewConfigEntity>>
+ @Query("SELECT * FROM daily_review_config ORDER BY section,sortOrder") suspend fun allDailyReviewConfig():List<DailyReviewConfigEntity>
+ @Query("SELECT * FROM events WHERE reviewDate=:date") suspend fun reviewEvents(date:String):List<EventEntity>
+ @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertDailyReview(value:DailyReviewEntity)
+ @Update suspend fun updateDailyReview(value:DailyReviewEntity):Int
+ @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertDailyReviewConfig(value:DailyReviewConfigEntity):Long
+ @Update suspend fun updateDailyReviewConfig(value:DailyReviewConfigEntity):Int
+ @Query("DELETE FROM daily_review_config WHERE id=:id") suspend fun deleteDailyReviewConfig(id:String)
+ @Query("SELECT COUNT(*) FROM daily_reviews WHERE date=:date") suspend fun dailyReviewCount(date:String):Int
+ @Upsert suspend fun upsertDailyReview(value:DailyReviewEntity)
+ @Upsert suspend fun upsertDailyReviewConfig(value:DailyReviewConfigEntity)
  @Query("SELECT EXISTS(SELECT 1 FROM daily_notes WHERE date=:date)") suspend fun hasNote(date:String):Boolean
  @Query("SELECT * FROM daily_notes") fun allNotes():Flow<List<DailyNoteEntity>>
  @Query("UPDATE events SET taskState=:state,updatedAt=:updatedAt WHERE id=:id") suspend fun setTaskState(id:String,state:String?,updatedAt:String=Instant.now().toString())
@@ -66,8 +82,10 @@ data class OccurrenceExceptionEntity(
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertCategory(value:CategoryEntity):Long
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertValue(value:CategoryValueEntity):Long
  @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertEvent(value:EventEntity)
+ @Upsert suspend fun upsertEvent(value:EventEntity)
  @Update suspend fun updateEvent(value:EventEntity):Int
  @Delete suspend fun deleteEvent(value:EventEntity)
+ @Query("DELETE FROM events WHERE reviewDate=:date AND reviewItemId=:itemId") suspend fun deleteReviewEvent(date:String,itemId:String)
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertNote(value:DailyNoteEntity)
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun upsertRecent(value:CategoryRecentEntity)
  @Query("SELECT COUNT(*) FROM events") suspend fun eventCount():Int
@@ -88,7 +106,7 @@ data class OccurrenceExceptionEntity(
  @Transaction suspend fun insertCategoryWithValue(c:CategoryEntity,v:CategoryValueEntity){require(insertCategory(c)!=-1L){"Une catégorie de ce nom existe déjà dans cette famille."};require(insertValue(v)!=-1L){"La valeur de catégorie existe déjà."}}
 }
 
-@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class],version=5,exportSchema=true)
+@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class,DailyReviewEntity::class,DailyReviewConfigEntity::class],version=6,exportSchema=true)
 abstract class AppDatabase:RoomDatabase(){
  abstract fun calendarDao():CalendarDao
  companion object {
@@ -132,7 +150,16 @@ abstract class AppDatabase:RoomDatabase(){
    db.execSQL("ALTER TABLE occurrence_exceptions ADD COLUMN monthlyPriority TEXT")
    db.execSQL("ALTER TABLE occurrence_exceptions ADD COLUMN locationText TEXT")
   }}
-  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5).build()
+  val MIGRATION_5_6=object:Migration(5,6){override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+   db.execSQL("ALTER TABLE events ADD COLUMN reviewDate TEXT")
+   db.execSQL("ALTER TABLE events ADD COLUMN reviewItemId TEXT")
+   db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_events_reviewDate_reviewItemId ON events(reviewDate,reviewItemId)")
+   db.execSQL("CREATE TABLE IF NOT EXISTS daily_reviews (date TEXT NOT NULL PRIMARY KEY,createdAt TEXT NOT NULL,updatedAt TEXT NOT NULL)")
+   db.execSQL("CREATE TABLE IF NOT EXISTS daily_review_config (id TEXT NOT NULL PRIMARY KEY,categoryId TEXT NOT NULL,section TEXT NOT NULL,sortOrder INTEGER NOT NULL,enabled INTEGER NOT NULL,FOREIGN KEY(categoryId) REFERENCES categories(id) ON UPDATE NO ACTION ON DELETE RESTRICT)")
+   db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_daily_review_config_categoryId ON daily_review_config(categoryId)")
+   db.execSQL("CREATE INDEX IF NOT EXISTS index_daily_review_config_section_sortOrder ON daily_review_config(section,sortOrder)")
+  }}
+  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6).build()
  }
 }
 class CalendarRepository(private val db:AppDatabase,private val assets:AssetManager?=null){
@@ -141,6 +168,56 @@ class CalendarRepository(private val db:AppDatabase,private val assets:AssetMana
  fun eventsOn(date:LocalDate)=eventsBetween(date,date)
  fun eventsBetween(start:LocalDate,end:LocalDate)=kotlinx.coroutines.flow.combine(dao.observeAllEvents(),dao.observeRecurrenceRules(),dao.observeOccurrenceExceptions()){events,rules,exceptions->RecurringEventProjector.project(events,rules,exceptions,start,end)}
  fun categories()=dao.categories();fun values()=dao.values();fun families()=dao.families();fun recents()=dao.recents();fun notes()=dao.allNotes()
+ fun dailyReviews()=dao.dailyReviews()
+ fun dailyReviewConfig()=dao.dailyReviewConfig()
+ suspend fun dailyReview(date:LocalDate)=dao.dailyReview(date.toString())
+ suspend fun reviewEvents(date:LocalDate)=dao.reviewEvents(date.toString())
+ suspend fun ensureDailyReviewConfiguration(){
+  val defaults=listOf(
+   "QUESTION|ressenti-et-humeur.qualite-de-la-journee","QUESTION|ressenti-et-humeur.humeur","QUESTION|ressenti-et-humeur.forme-physique","QUESTION|sommeil.qualite-du-sommeil",
+   "ACTIVITY|activites-physiques.marche","ACTIVITY|activites-physiques.velo","ACTIVITY|activites-physiques.natation","ACTIVITY|travail-et-projets.travail","ACTIVITY|travail-et-projets.teletravail","ACTIVITY|culture-et-divertissement.piano","ACTIVITY|culture-et-divertissement.lecture","ACTIVITY|culture-et-divertissement.cinema","ACTIVITY|alimentation.the","ACTIVITY|alimentation.restaurant","ACTIVITY|soins-personnels.coiffeur","ACTIVITY|loisirs-creatifs.coloriage"
+  )
+  db.withTransaction {
+   if(dao.allDailyReviewConfig().isNotEmpty()) return@withTransaction
+   val cats=dao.allCategories().associateBy{it.seedKey}
+   defaults.forEachIndexed{index,entry->
+    val (section,key)=entry.split('|',limit=2)
+    cats[key]?.let{category->dao.insertDailyReviewConfig(DailyReviewConfigEntity("review:$key",category.id,section,index,true))}
+   }
+  }
+ }
+ suspend fun saveDailyReview(date:LocalDate,answers:Map<String,DailyReviewAnswerDraft>){
+  val key=date.toString();val now=Instant.now().toString()
+  db.withTransaction {
+   val oldReview=dao.dailyReview(key)
+   dao.upsertDailyReview(DailyReviewEntity(key,oldReview?.createdAt?:now,now))
+   val configured=dao.allDailyReviewConfig().filter{it.enabled}.associateBy{it.categoryId}
+   val generated=dao.reviewEvents(key).associateBy{it.reviewItemId}
+   configured.forEach{(categoryId,config)->
+    val answer=answers[categoryId]
+    if(answer==null || !answer.isAnswered){dao.deleteReviewEvent(key,categoryId)}
+    else {
+     val category=requireNotNull(dao.category(categoryId)){"La catégorie du bilan n’existe plus."}
+     val existing=generated[categoryId]
+     val selected=answer.selectedValueId?.let{dao.value(it)}
+     val categoryValues=dao.allValues().filter{it.categoryId==categoryId&&it.isEnabled}
+     require(categoryValues.size<=1 || selected?.categoryId==categoryId) { "Choisis une réponse pour « ${category.name} » avant de renseigner sa mesure." }
+     val value=selected?.takeIf{it.categoryId==categoryId}?:categoryValues.singleOrNull()?:categoryValues.firstOrNull()?:error("Aucune valeur active pour ${category.name}.")
+     require(answer.numericValue==null || answer.numericValue.toBigDecimalOrNull()!=null){"La mesure de ${category.name} n’est pas valide."}
+     require(answer.durationMinutes==null || answer.durationMinutes>=0){"La durée de ${category.name} n’est pas valide."}
+     dao.upsertEvent(EventEntity(
+      id=existing?.id?:java.util.UUID.randomUUID().toString(),valueId=value.id,title=category.name,startDate=key,endDate=key,
+      source="REVIEW",numericValue=answer.numericValue,numericUnit=category.measureUnit,createdAt=existing?.createdAt?:now,updatedAt=now,
+      measurementType=category.measureType,durationMinutes=answer.durationMinutes,monthlyPriority=null,reviewDate=key,reviewItemId=categoryId
+     ))
+    }
+   }
+  }
+ }
+ suspend fun setDailyReviewConfigEnabled(id:String,enabled:Boolean){val item=dao.allDailyReviewConfig().firstOrNull{it.id==id}?:return;dao.updateDailyReviewConfig(item.copy(enabled=enabled))}
+ suspend fun reorderDailyReviewConfig(section:String,orderedIds:List<String>){db.withTransaction{orderedIds.forEachIndexed{index,id->dao.allDailyReviewConfig().firstOrNull{it.id==id&&it.section==section}?.let{dao.updateDailyReviewConfig(it.copy(sortOrder=index))}}}}
+ suspend fun addDailyReviewCategory(categoryId:String,section:String){require(section in setOf("QUESTION","ACTIVITY"));requireNotNull(dao.category(categoryId));val configs=dao.allDailyReviewConfig();require(configs.none{it.categoryId==categoryId}){"Cette catégorie est déjà configurée."};val order=(configs.filter{it.section==section}.maxOfOrNull{it.sortOrder}?:-1)+1;dao.insertDailyReviewConfig(DailyReviewConfigEntity("review-custom:$categoryId",categoryId,section,order,true))}
+ suspend fun removeDailyReviewCategory(id:String){setDailyReviewConfigEnabled(id,false)}
  suspend fun updateCategoryMonthlyPriority(categoryId:String,priority:String){require(priority in setOf("HIGH","NORMAL","LOW"));db.withTransaction{val category=requireNotNull(dao.category(categoryId));require(dao.updateCategory(category.copy(monthlyDisplayPriority=priority))==1)}}
  suspend fun hasNote(date:LocalDate)=dao.hasNote(date.toString())
  suspend fun setTaskState(event:EventEntity,state:String?){

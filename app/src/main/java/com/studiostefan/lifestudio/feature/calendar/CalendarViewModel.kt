@@ -12,6 +12,8 @@ import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
  data class EventDraft(
     val editingId:String?=null,val originalCreatedAt:String?=null,val occurrenceSeriesId:String?=null,val occurrenceOrdinal:Long?=null,
@@ -34,6 +36,82 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
  val values=repo.flatMapLatest{it.values()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
  val families=repo.flatMapLatest{it.families()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
  val recents=repo.flatMapLatest{it.recents()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val dailyReviews=repo.flatMapLatest{it.dailyReviews()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val dailyReviewConfig=repo.flatMapLatest{it.dailyReviewConfig()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val dailyReminder=settings.dailyReminder.stateIn(viewModelScope,SharingStarted.Eagerly,DailyReminderSettings())
+ val reviewAnswers=MutableStateFlow<Map<String,DailyReviewAnswerDraft>>(emptyMap())
+ val reviewDate=MutableStateFlow(LocalDate.now())
+ val reviewExternalEvents=MutableStateFlow<List<EventEntity>>(emptyList())
+ val reviewLoading=MutableStateFlow(false)
+ val reviewSaving=MutableStateFlow(false)
+ val reviewSaved=MutableStateFlow(false)
+ val reviewConfirmation=MutableStateFlow(false)
+ val reviewError=MutableStateFlow<String?>(null)
+ private var reviewBaseline:Map<String,DailyReviewAnswerDraft> = emptyMap()
+ private var reviewBaselineDate:LocalDate? = null
+ private var reviewLoaded=false
+ private var reviewLoadedDemo:Boolean?=null
+ fun hasReviewDraftChanges()=reviewAnswers.value!=reviewBaseline
+ fun beginDailyReview(target:LocalDate=date.value){
+  if(reviewLoaded&&reviewDate.value==target&&reviewLoadedDemo==preferences.value.demoMode)return
+  reviewDate.value=target;reviewLoading.value=true;reviewSaved.value=false;reviewError.value=null;reviewLoaded=false
+  viewModelScope.launch {
+   runCatching {
+    val r=active
+    r.ensureDailyReviewConfiguration()
+    val config=r.dailyReviewConfig().first()
+    val catById=r.categories().first().associateBy{it.id}
+    val owned=r.reviewEvents(target).associateBy{it.reviewItemId}
+    val allEvents=r.eventsBetween(target,target).first()
+    val answers=config.filter{it.enabled}.mapNotNull{item->
+     val category=catById[item.categoryId]?:return@mapNotNull null
+     val event=owned[category.id]?:return@mapNotNull null
+     val durationFields=event.durationMinutes?.let(com.studiostefan.lifestudio.domain.events.DurationFormat::fields)
+     category.id to DailyReviewAnswerDraft(event.valueId,true,event.numericValue,event.durationMinutes,durationFields?.first.orEmpty(),durationFields?.second.orEmpty())
+    }.toMap()
+    reviewAnswers.value=answers;reviewBaseline=answers;reviewBaselineDate=target
+    reviewExternalEvents.value=allEvents.filter{com.studiostefan.lifestudio.domain.calendar.DailyReviewRules.isIndependentCompletedEvent(it)}
+    reviewSaved.value=r.dailyReview(target)!=null
+    reviewLoaded=true;reviewLoadedDemo=preferences.value.demoMode
+   }.onFailure{reviewError.value=it.message?:"Le bilan n’a pas pu être chargé."}
+   reviewLoading.value=false
+  }
+ }
+ fun setReviewSemantic(categoryId:String,valueId:String){
+  val current=reviewAnswers.value[categoryId]?:DailyReviewAnswerDraft()
+  val next=if(current.selectedValueId==valueId)DailyReviewAnswerDraft() else current.copy(selectedValueId=valueId,isSelected=true)
+  reviewAnswers.value=if(!next.isAnswered)reviewAnswers.value-categoryId else reviewAnswers.value+(categoryId to next)
+  reviewError.value=null
+ }
+ fun setReviewActivity(categoryId:String,selected:Boolean){
+  val current=reviewAnswers.value[categoryId]?:DailyReviewAnswerDraft()
+  reviewAnswers.value=if(selected)reviewAnswers.value+(categoryId to current.copy(isSelected=true)) else reviewAnswers.value-categoryId
+  reviewError.value=null
+ }
+ fun setReviewNumeric(categoryId:String,value:String){val current=reviewAnswers.value[categoryId]?:DailyReviewAnswerDraft();reviewAnswers.value=reviewAnswers.value+(categoryId to current.copy(numericValue=value.takeIf{it.isNotBlank()}));reviewError.value=null}
+ fun setReviewDuration(categoryId:String,hours:String,minutes:String){
+  val parsed=runCatching{com.studiostefan.lifestudio.domain.events.DurationFormat.parseFields(hours,minutes)}.getOrNull()
+  val current=reviewAnswers.value[categoryId]?:DailyReviewAnswerDraft()
+  reviewAnswers.value=reviewAnswers.value+(categoryId to current.copy(durationMinutes=parsed,durationHoursText=hours,durationMinutesText=minutes))
+  reviewError.value=if((hours.isNotBlank()||minutes.isNotBlank())&&parsed==null)"Saisis un nombre d’heures et des minutes comprises entre 0 et 59." else null
+ }
+ fun discardDailyReviewDraft(){reviewAnswers.value=reviewBaseline;reviewError.value=null}
+ fun saveDailyReview(onSuccess:()->Unit){
+  if(reviewSaving.value||reviewError.value!=null)return
+  reviewSaving.value=true;reviewError.value=null
+  viewModelScope.launch {
+   runCatching { withContext(Dispatchers.IO){active.saveDailyReview(reviewDate.value,reviewAnswers.value.mapValues{(_,answer)->answer.copy(numericValue=answer.numericValue?.replace(',','.'))})} }
+    .onSuccess{reviewBaseline=reviewAnswers.value;reviewBaselineDate=reviewDate.value;reviewSaved.value=true;reviewConfirmation.value=true;onSuccess()}
+    .onFailure{reviewError.value=it.message?:"Le bilan n’a pas pu être enregistré."}
+   reviewSaving.value=false
+  }
+ }
+ fun setDailyReminder(settings:DailyReminderSettings){viewModelScope.launch{this@CalendarViewModel.settings.setDailyReminder(settings)}}
+ fun setReviewConfigEnabled(id:String,enabled:Boolean){viewModelScope.launch{withContext(Dispatchers.IO){active.setDailyReviewConfigEnabled(id,enabled)}}}
+ fun reorderReviewConfig(section:String,ids:List<String>){viewModelScope.launch{withContext(Dispatchers.IO){active.reorderDailyReviewConfig(section,ids)}}}
+ fun addReviewCategory(categoryId:String,section:String,onError:(String)->Unit={}){viewModelScope.launch{runCatching{withContext(Dispatchers.IO){active.addDailyReviewCategory(categoryId,section)}}.onFailure{onError(it.message?:"Cette catégorie ne peut pas être ajoutée.")}}}
+ fun removeReviewCategory(id:String){setReviewConfigEnabled(id,false)}
+ fun dismissReviewConfirmation(){reviewConfirmation.value=false}
  val draft=MutableStateFlow(EventDraft(startDate=date.value.toString(),endDate=date.value.toString()))
  private var draftBaseline=draft.value
  fun hasDraftChanges()=draft.value!=draftBaseline
@@ -62,7 +140,7 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
  fun dismissCatalogWarning(){catalogWarning.value=null}
  private fun catalogConflictMessage(conflicts:List<Pair<String,CatalogConflict>>):String?=conflicts.takeIf{it.isNotEmpty()}?.joinToString(separator="\n"){(database,conflict)->"La catégorie « ${conflict.categoryName} » de « ${conflict.familyName} » existe déjà dans la $database. Elle a été conservée sans fusion ; cette entrée du référentiel reste en attente de rapprochement."}
  fun setDemo(enabled:Boolean){viewModelScope.launch{kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){if(enabled){runCatching{demo.seedCatalog().map{"base de démonstration" to it}.also{demoSeed.seedIfEmpty()}}.onSuccess{catalogWarning.value=catalogConflictMessage(it)}.onFailure{catalogWarning.value="Le référentiel de démonstration n’a pas pu être entièrement initialisé : ${it.message?:"erreur inconnue"}"}}};settings.setDemo(enabled)}}
- fun initializeCatalogs(){viewModelScope.launch{kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{val conflicts=buildList{personal.seedCatalog().forEach{add("base personnelle" to it)};demo.seedCatalog().forEach{add("base de démonstration" to it)};if(settings.preferences.first().demoMode)demoSeed.seedIfEmpty()};catalogWarning.value=catalogConflictMessage(conflicts)}.onFailure{catalogWarning.value="LifeStudio n’a pas pu terminer l’initialisation du référentiel : ${it.message?:"erreur inconnue"}. Les données existantes sont conservées."}}}}
+ fun initializeCatalogs(){viewModelScope.launch{kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){runCatching{val conflicts=buildList{personal.seedCatalog().forEach{add("base personnelle" to it)};demo.seedCatalog().forEach{add("base de démonstration" to it)};if(settings.preferences.first().demoMode)demoSeed.seedIfEmpty()};personal.ensureDailyReviewConfiguration();demo.ensureDailyReviewConfiguration();catalogWarning.value=catalogConflictMessage(conflicts)}.onFailure{catalogWarning.value="LifeStudio n’a pas pu terminer l’initialisation du référentiel : ${it.message?:"erreur inconnue"}. Les données existantes sont conservées."}}}}
  fun beginCreate(){val d=date.value.toString();draft.value=EventDraft(startDate=d,endDate=d);draftBaseline=draft.value;saveError.value=null}
  fun beginEdit(event:EventEntity){
   selectedEvent.value=event
@@ -89,7 +167,7 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
    val frequency=d.recurrenceFrequency
    if(frequency!=null){com.studiostefan.lifestudio.domain.recurrence.RecurrenceFrequency.valueOf(frequency);require(d.recurrenceInterval>0){"L’intervalle doit être supérieur à zéro."};d.recurrenceUntilDate?.let{end->require(!LocalDate.parse(end).isBefore(valid.startDate)){"La fin de récurrence ne peut pas précéder le début de l’événement."}}}
    val now=Instant.now().toString();val previous=d.editingId?.let{active.event(it)}
-   val entity=EventEntity(d.editingId?:UUID.randomUUID().toString(),valid.valueId,valid.title,valid.startDate.toString(),valid.endDate.toString(),valid.startTime?.toString(),valid.endTime?.toString(),d.description.trim(),valid.taskState,previous?.source?:selectedEvent.value?.source?:if(preferences.value.demoMode)"DEMO" else "MANUAL",valid.numericValue,valid.numericUnit,d.originalCreatedAt?:now,now,valid.measurementType,valid.durationMinutes,d.monthlyPriority,d.locationText.trim().takeIf{it.isNotEmpty()})
+   val entity=EventEntity(d.editingId?:UUID.randomUUID().toString(),valid.valueId,valid.title,valid.startDate.toString(),valid.endDate.toString(),valid.startTime?.toString(),valid.endTime?.toString(),d.description.trim(),valid.taskState,previous?.source?:selectedEvent.value?.source?:if(preferences.value.demoMode)"DEMO" else "MANUAL",valid.numericValue,valid.numericUnit,d.originalCreatedAt?:now,now,valid.measurementType,valid.durationMinutes,d.monthlyPriority,d.locationText.trim().takeIf{it.isNotEmpty()},previous?.reviewDate,previous?.reviewItemId)
    when {
     d.occurrenceSeriesId!=null -> {
      val ref=requireNotNull(selectedEvent.value?.recurrence)
