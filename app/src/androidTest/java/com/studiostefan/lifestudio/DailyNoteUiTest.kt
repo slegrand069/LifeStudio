@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.Modifier
 import androidx.room.Room
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import com.studiostefan.lifestudio.core.designsystem.LifeStudioTheme
 import com.studiostefan.lifestudio.feature.calendar.CalendarViewModel
 import com.studiostefan.lifestudio.feature.calendar.CalendarScreen
 import com.studiostefan.lifestudio.feature.notes.DailyNoteScreen
+import com.studiostefan.lifestudio.feature.notes.NoteImageViewerScaleKey
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -55,9 +57,11 @@ class DailyNoteUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val date = LocalDate.of(2031, 4, 17)
     private lateinit var db: AppDatabase
+    private val testImageFiles = mutableListOf<File>()
 
-    private fun capture(name: String) {
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+    private fun capture(name: String, rootTag: String? = null) {
+        val bitmap = if (rootTag == null) compose.onRoot().captureToImage().asAndroidBitmap()
+        else compose.onNodeWithTag(rootTag).captureToImage().asAndroidBitmap()
         val context = ApplicationProvider.getApplicationContext<Context>()
         val resolver = context.contentResolver
         val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -77,16 +81,28 @@ class DailyNoteUiTest {
         bitmap.recycle()
     }
 
-    private fun screen(markdown: String) = runBlocking {
+    private fun screen(markdown: String, images: List<NoteImageEntity> = emptyList(), theme: ThemeChoice = ThemeChoice.LIGHT) = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         db.calendarDao().upsertNote(DailyNoteEntity(date.toString(), markdown))
+        if (images.isNotEmpty()) {
+            val root = File(context.filesDir, "personal/note-images").apply { mkdirs() }
+            images.forEach { image ->
+                val file = File(root, image.relativePath.removePrefix("images/"))
+                val bitmap = android.graphics.Bitmap.createBitmap(image.width, image.height, android.graphics.Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(android.graphics.Color.RED)
+                FileOutputStream(file).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
+                testImageFiles += file
+            }
+            db.calendarDao().insertNoteImages(images)
+        }
         val repo = CalendarRepository(db)
         val vm = CalendarViewModel(repo, repo, SettingsStore(context), DemoRepository(db))
-        compose.setContent { LifeStudioTheme(ThemeChoice.LIGHT) { DailyNoteScreen(vm, date, {}) } }
+        compose.setContent { LifeStudioTheme(theme) { DailyNoteScreen(vm, date, {}) } }
     }
 
-    @After fun closeDatabase() { if (::db.isInitialized) db.close() }
+    @After fun closeDatabase() { if (::db.isInitialized) db.close(); testImageFiles.forEach(File::delete); testImageFiles.clear() }
 
     @Test fun existingNoteStartsInPreviewAndChecklistTapPersistsOnlyItsSourceMarker() {
         val source = "- [ ] même tâche\n- [ ] même tâche\n\nGarder **ce texte**."
@@ -137,6 +153,9 @@ class DailyNoteUiTest {
         compose.onNodeWithContentDescription("BOLD").performClick()
         editor.performTextInput("ajout")
         editor.assertTextContains("mot**ajout**")
+        repeat(3) { compose.onNodeWithTag("markdown-toolbar").performTouchInput { swipeLeft(startX = width * .9f, endX = width * .1f) } }
+        compose.onNodeWithContentDescription("Insérer des images").assertIsDisplayed()
+        capture("life04b-editor-toolbar")
         capture("life03b1-editor-dark-cursor")
     }
 
@@ -186,6 +205,81 @@ class DailyNoteUiTest {
         assertTrue("No checked-task strike span: $rendered", (preview.text as Spanned).getSpans(0, preview.text.length, StrikethroughSpan::class.java).isNotEmpty())
     }
 
+    @Test fun previewRendersMarkdownTablesAsAlignedRowsAndMissingImageAsNonFatalPlaceholder() {
+        val source = "Avant\n\n| Élément | Valeur | Note |\n|:---|:---:|---:|\n| Lune | 12 | OK |\n\n![Photo](images/123e4567-e89b-12d3-a456-426614174000.jpg)\n\nAprès"
+        screen(source)
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("markdown-preview").assertExists(); true }.getOrDefault(false) }
+        compose.waitForIdle()
+        val name = compose.activity.window.decorView.findViewWithTag<TextView>("markdown-table-cell-1-0")
+        val value = compose.activity.window.decorView.findViewWithTag<TextView>("markdown-table-cell-1-1")
+        assertEquals("Lune", name.text.toString())
+        assertEquals("12", value.text.toString())
+        compose.onNodeWithText("Image indisponible").assertIsDisplayed()
+        assertEquals(source, runBlocking { db.calendarDao().note(date.toString())!!.markdown })
+        capture("life04b-preview-table-missing-image")
+    }
+
+    @Test fun previewTableUsesDarkThemeSurfacesAndKeepsCellsReadable() {
+        val source = "| Heure | Activité |\n|---:|:---:|\n| 18:30 | Marche |"
+        screen(source, theme = ThemeChoice.DARK)
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("markdown-preview").assertExists(); true }.getOrDefault(false) }
+        val time = compose.activity.window.decorView.findViewWithTag<TextView>("markdown-table-cell-1-0")
+        val activity = compose.activity.window.decorView.findViewWithTag<TextView>("markdown-table-cell-1-1")
+        assertEquals("18:30", time.text.toString())
+        assertEquals("Marche", activity.text.toString())
+        capture("life04b-preview-table-dark")
+    }
+
+    @Test fun previewOpensImageViewerWithoutChangingTheMarkdownSource() {
+        val path = "images/123e4567-e89b-12d3-a456-426614174000.png"
+        val source = "Avant\n\n![Photo](images/123e4567-e89b-12d3-a456-426614174000.png)\n\nAprès"
+        screen(source, listOf(NoteImageEntity("123e4567-e89b-12d3-a456-426614174000", path, "image/png", 48, 32, 96)))
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithContentDescription("Photo").assertExists(); true }.getOrDefault(false) }
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithContentDescription("Photo").assertExists(); true }.getOrDefault(false) }
+        capture("life04b-preview-image-caption")
+        compose.onNodeWithContentDescription("Photo").performClick()
+        compose.onNodeWithTag("note-image-viewer").assertExists()
+        compose.onNodeWithText("1 / 1").assertIsDisplayed()
+        assertEquals(source, runBlocking { db.calendarDao().note(date.toString())!!.markdown })
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("note-image-viewer-image").assertExists(); true }.getOrDefault(false) }
+        capture("life04b-image-viewer", "note-image-viewer")
+    }
+
+    @Test fun imageViewerSinglePinchZoomsContinuously() {
+        val path = "images/123e4567-e89b-12d3-a456-426614174000.png"
+        val source = "![Photo](images/123e4567-e89b-12d3-a456-426614174000.png)"
+        screen(source, listOf(NoteImageEntity("123e4567-e89b-12d3-a456-426614174000", path, "image/png", 48, 32, 96)))
+        compose.waitUntil(10_000) {
+            runCatching { compose.onNodeWithContentDescription("Photo").assertExists(); true }.getOrDefault(false)
+        }
+        compose.onNodeWithContentDescription("Photo").performClick()
+        compose.waitUntil(10_000) {
+            runCatching { compose.onNodeWithTag("note-image-viewer-image").assertExists(); true }.getOrDefault(false)
+        }
+
+        fun pinch(fromRadius: Float, toRadius: Float) {
+            compose.onNodeWithTag("note-image-viewer-image").performTouchInput {
+                val point = center
+                down(0, Offset(point.x - fromRadius, point.y))
+                down(1, Offset(point.x + fromRadius, point.y))
+                advanceEventTime(60)
+                repeat(8) { step ->
+                    val radius = fromRadius + (toRadius - fromRadius) * (step + 1) / 8
+                    moveTo(0, Offset(point.x - radius, point.y))
+                    moveTo(1, Offset(point.x + radius, point.y))
+                    advanceEventTime(16)
+                }
+                advanceEventTime(60)
+                up(0)
+                up(1)
+            }
+        }
+
+        pinch(45f, 135f)
+        val zoomed = compose.onNodeWithTag("note-image-viewer-image")
+            .fetchSemanticsNode().config[NoteImageViewerScaleKey]
+        assertTrue("One continuous pinch-out should produce a substantial zoom; actual scale=$zoomed", zoomed >= 2.2f)
+    }
     @Test fun dailyCalendarRetainsDateAndFabReviewActionWithoutReviewHeaderIconAt360Dp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()

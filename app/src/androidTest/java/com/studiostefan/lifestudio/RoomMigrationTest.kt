@@ -35,7 +35,7 @@ class RoomMigrationTest {
         old.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8)
             .allowMainThreadQueries()
             .build()
         val event = migrated.openHelper.readableDatabase.query("SELECT title,createdAt,updatedAt,numericValue,numericUnit,measurementType,durationMinutes FROM events WHERE id='event'")
@@ -75,6 +75,10 @@ class RoomMigrationTest {
         assertTrue(noteMetadata.getString(0).isNotBlank())
         assertTrue(noteMetadata.getString(1).isNotBlank())
         noteMetadata.close()
+        val imageTable = migrated.openHelper.readableDatabase.query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='note_images'")
+        assertTrue(imageTable.moveToFirst())
+        assertEquals(1, imageTable.getInt(0))
+        imageTable.close()
         migrated.close()
         context.deleteDatabase(name)
     }

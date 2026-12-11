@@ -9,6 +9,12 @@ import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
 
 data class MarkdownTask(val lineStart: Int, val markerOffset: Int, val checked: Boolean)
+data class MarkdownTableCell(val html: String, val alignment: String?)
+sealed interface MarkdownPreviewBlock {
+    data class Text(val html: String) : MarkdownPreviewBlock
+    data class Table(val rows: List<List<MarkdownTableCell>>) : MarkdownPreviewBlock
+    data class Image(val source: String, val alt: String) : MarkdownPreviewBlock
+}
 
 object MarkdownPreviewSupport {
     private val extensions: List<Extension> = listOf(TablesExtension.create(), StrikethroughExtension.create(), TaskListItemsExtension.create())
@@ -56,6 +62,39 @@ object MarkdownPreviewSupport {
             "<span>$glyph</span>"
         }
         return html
+    }
+
+    /** Splits the renderer output only at block tables and image nodes, leaving other CommonMark output intact. */
+    fun previewBlocks(markdown: String): List<MarkdownPreviewBlock> {
+        val html = renderedHtml(markdown)
+        val special = Regex("<table\\b[^>]*>.*?</table\\s*>|<img\\b[^>]*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        val result = mutableListOf<MarkdownPreviewBlock>()
+        var cursor = 0
+        special.findAll(html).forEach { match ->
+            if (match.range.first > cursor) result += MarkdownPreviewBlock.Text(html.substring(cursor, match.range.first))
+            val raw = match.value
+            if (raw.startsWith("<table", ignoreCase = true)) result += parseTable(raw)
+            else result += parseImage(raw)
+            cursor = match.range.last + 1
+        }
+        if (cursor < html.length) result += MarkdownPreviewBlock.Text(html.substring(cursor))
+        return result.filterNot { it is MarkdownPreviewBlock.Text && it.html.isBlank() }
+    }
+
+    private fun parseTable(html: String): MarkdownPreviewBlock.Table {
+        val rows = Regex("<tr\\b[^>]*>(.*?)</tr\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).findAll(html).map { row ->
+            Regex("<(th|td)\\b([^>]*)>(.*?)</(?:th|td)\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)).findAll(row.groupValues[1]).map { cell ->
+                val alignment = Regex("\\balign\\s*=\\s*[\"'](left|center|right)[\"']", RegexOption.IGNORE_CASE).find(cell.groupValues[2])?.groupValues?.get(1)?.lowercase()
+                MarkdownTableCell(cell.groupValues[3].trim(), alignment)
+            }.toList()
+        }.filter { it.isNotEmpty() }.toList()
+        return MarkdownPreviewBlock.Table(rows)
+    }
+
+    private fun parseImage(html: String): MarkdownPreviewBlock.Image {
+        fun attribute(name: String) = Regex("\\b$name\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOption.IGNORE_CASE)
+            .find(html)?.let { it.groupValues.drop(1).firstOrNull(String::isNotEmpty).orEmpty() }.orEmpty()
+        return MarkdownPreviewBlock.Image(attribute("src"), attribute("alt"))
     }
 
     private fun preserveBlankLines(markdown: String): String {
@@ -139,5 +178,6 @@ object MarkdownPreviewSupport {
 
     private fun listMarker(id: Int, level: Int, start: Boolean): String = "\uE100" + id + ":" + level + ":" + if (start) "S\uE101" else "E\uE101"
 
-    fun plainText(markdown: String): String = TextContentRenderer.builder().extensions(extensions).build().render(parser.parse(markdown)).trim()
+    fun plainText(markdown: String): String = TextContentRenderer.builder().extensions(extensions).build()
+        .render(parser.parse(Regex("!\\[([^\\]]*)]\\(images/[0-9a-fA-F-]{36}\\.(?:jpg|png|webp|gif|heic)(?:\\s+[\"'][^)]*[\"'])?\\)").replace(markdown) { it.groupValues[1] })).trim()
 }

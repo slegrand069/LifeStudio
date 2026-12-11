@@ -89,4 +89,14 @@ La version applicative de clôture est `0.6.0` (`versionCode` 6). Le commit de c
 
 | Référence | Gravité | Priorité | Statut | Lot cible | Description |
 |---|---|---|---|---|---|
-| LIFE-ANO-001 | Mineure | Basse | Ouverte, reportée | V2 — enrichissement du rendu Markdown et intégration des images | En mode Aperçu, les tableaux Markdown ne restituent pas correctement leur structure tabulaire. Aucun correctif n’est inclus dans LIFE03B. |
+| LIFE-ANO-001 | Mineure | Basse | Correctif implémenté, en attente de validation Xiaomi | LIFE04B | En mode Aperçu, les tableaux Markdown ne restituaient pas leur structure tabulaire ; correction LIFE04B en attente de validation finale. |
+
+## LIFE04B — Tableaux Markdown et images des notes
+
+**État : implémentation préparée à la recette, lot ouvert.** LIFE04B corrige le rendu tabulaire de LIFE-ANO-001 et ajoute l’import d’images depuis le sélecteur Android, les références Markdown relatives privées, l’affichage dans l’aperçu et la visionneuse. Le référentiel métier, les contenus des notes antérieures, les événements, les bilans et les préférences sont préservés. Room évolue de v7 à v8 avec `MIGRATION_7_8` additive ; aucun commit de clôture, tag ou push n’a été effectué.
+
+**Vérifications avant recette :** 75 tests JVM réussis. Sur le Pixel 8 Pro AVD `emulator-5554` uniquement : 11 tests Compose `DailyNoteUiTest`, 3 tests `NoteImageStorageTest` et 1 test `RoomMigrationTest` réussis. L’inventaire ADB confirmait le seul émulateur connecté ; aucune intervention sur le Xiaomi physique. `testDebugUnitTest` et `assembleDebug` réussis. Deux tests de non-régression préexistants `DurationFieldsUiTest` échouent en clair et en sombre parce que `duration-hours` n’est pas affiché dans leur fixture ; ils ne concernent pas les images/tableaux et aucun code de durée n’a été changé.
+
+Captures réelles de l’application sur émulateur : `app/build/outputs/life04b/screenshots/preview-table-missing-image.png`, `preview-image-caption.png` et `image-viewer.png`. L’APK debug est `app/build/outputs/apk/debug/app-debug.apk`. La recette FIGMA04, les deux thèmes et le rendu sur Xiaomi restent à valider par Stefan. Les formats acceptés, l’optimisation et la stratégie de cycle de vie des fichiers sont consignés dans `LifeStudio_LIFE04B_Decisions_Techniques.md`.
+
+**Correction résiduelle de la visionneuse :** le détecteur multi-touch est stable durant les recompositions et utilise l’état de zoom courant. Le test Compose simule un pincement continu et vérifie un agrandissement important en un geste. Les 12 tests `DailyNoteUiTest`, les 75 tests JVM et la compilation debug réussissent après ce correctif. Le geste de dézoom sera confirmé pendant la recette de Stefan ; le Xiaomi n’a pas été utilisé.

@@ -4,7 +4,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import java.math.BigInteger
 
-enum class MarkdownTool { H1,H2,H3,BOLD,ITALIC,STRIKE,BULLET,NUMBERED,CHECKLIST,QUOTE,CODE,LINK,RULE,TABLE,UNDO,REDO,HELP }
+enum class MarkdownTool { H1,H2,H3,BOLD,ITALIC,STRIKE,BULLET,NUMBERED,CHECKLIST,QUOTE,CODE,LINK,RULE,TABLE,IMAGE,UNDO,REDO,HELP }
 
 object MarkdownEditing {
     fun apply(value: TextFieldValue, tool: MarkdownTool): TextFieldValue {
@@ -27,10 +27,26 @@ object MarkdownEditing {
             MarkdownTool.LINK -> if (selected.isEmpty()) "[](https://)" to 1 else "[$selected](https://)" to (selected.length + 11)
             MarkdownTool.RULE -> "\n---\n" to 4
             MarkdownTool.TABLE -> "|  |  |\n| --- | --- |\n|  |  |" to 2
+            MarkdownTool.IMAGE -> return value
             MarkdownTool.UNDO, MarkdownTool.REDO, MarkdownTool.HELP -> return value
         }
         val next = source.replaceRange(start, end, replacement)
         return TextFieldValue(next, TextRange((start + cursor).coerceIn(0, next.length)))
+    }
+
+    fun insertImages(value: TextFieldValue, references: List<String>): TextFieldValue {
+        if (references.isEmpty()) return value
+        val source = value.text
+        val start = value.selection.min.coerceIn(0, source.length)
+        val end = value.selection.max.coerceIn(start, source.length)
+        val before = source.substring(0, start)
+        val after = source.substring(end)
+        val prefix = if (before.isNotEmpty() && !before.endsWith("\n\n")) if (before.endsWith('\n')) "\n" else "\n\n" else ""
+        val suffix = if (after.isNotEmpty() && !after.startsWith("\n\n")) if (after.startsWith('\n')) "\n" else "\n\n" else ""
+        val insertion = references.joinToString("\n\n") { "![]($it)" }
+        val replacement = prefix + insertion + suffix
+        val next = source.replaceRange(start, end, replacement)
+        return TextFieldValue(next, TextRange(start + prefix.length + insertion.length))
     }
 
     private fun wrap(selected: String, prefix: String, suffix: String, pair: String): Pair<String, Int> {

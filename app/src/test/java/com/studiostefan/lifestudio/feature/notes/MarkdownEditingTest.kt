@@ -76,6 +76,20 @@ class MarkdownEditingTest {
         assertTrue(MarkdownEditing.apply(TextFieldValue(""), MarkdownTool.TABLE).text.contains("| --- | --- |"))
     }
 
+    @Test fun insertsOneImageReferenceAtTheCursorAndSeparatesMultipleImages() {
+        val source = "Avant\nAprès"
+        val result = MarkdownEditing.insertImages(TextFieldValue(source, TextRange(6)), listOf("images/id-1.jpg", "images/id-2.png"))
+        assertEquals("Avant\n\n![](images/id-1.jpg)\n\n![](images/id-2.png)\n\nAprès", result.text)
+        assertEquals(result.text.indexOf("\n\nAprès"), result.selection.start)
+    }
+
+    @Test fun insertsImageReferenceWithoutChangingTextAroundSelectionOrWithOneLineBoundary() {
+        val result = MarkdownEditing.insertImages(TextFieldValue("texte", TextRange(5)), listOf("images/id.jpg"))
+        assertEquals("texte\n\n![](images/id.jpg)", result.text)
+        val empty = MarkdownEditing.insertImages(TextFieldValue(""), listOf("images/id.jpg"))
+        assertEquals("![](images/id.jpg)", empty.text)
+    }
+
     private fun assertTrue(value: Boolean) = org.junit.Assert.assertTrue(value)
 
     private fun enter(text: String): TextFieldValue {

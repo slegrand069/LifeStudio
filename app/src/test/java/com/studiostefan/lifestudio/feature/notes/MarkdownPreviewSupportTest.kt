@@ -52,4 +52,45 @@ class MarkdownPreviewSupportTest {
         assertTrue(text.contains("fait"))
         assertTrue(!text.contains("**") && !text.contains("[x]"))
     }
+
+    @Test fun previewBlocksKeepMarkdownTablesStructuredAndRespectColumnAlignment() {
+        val blocks = MarkdownPreviewSupport.previewBlocks("Avant\n\n| Nom | Valeur | Note |\n|:---|:---:|---:|\n| Lune | 12 | OK |\n\nAprès")
+        val table = blocks.filterIsInstance<MarkdownPreviewBlock.Table>().single()
+        assertEquals(2, table.rows.size)
+        assertEquals(listOf("Nom", "Valeur", "Note"), table.rows.first().map { HtmlText.forTest(it.html) })
+        assertEquals(listOf("left", "center", "right"), table.rows.first().map { it.alignment })
+        assertTrue(blocks.first() is MarkdownPreviewBlock.Text)
+        assertTrue(blocks.last() is MarkdownPreviewBlock.Text)
+    }
+
+    @Test fun previewKeepsImageNodesBetweenOtherMarkdownBlocksInSourceOrder() {
+        val blocks = MarkdownPreviewSupport.previewBlocks("Premier\n\n![Légende](images/123e4567-e89b-12d3-a456-426614174000.jpg)\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\nDernier")
+        assertTrue(blocks[0] is MarkdownPreviewBlock.Text)
+        val image = blocks.filterIsInstance<MarkdownPreviewBlock.Image>().single()
+        val table = blocks.filterIsInstance<MarkdownPreviewBlock.Table>().single()
+        assertEquals("Légende", image.alt)
+        assertEquals("images/123e4567-e89b-12d3-a456-426614174000.jpg", image.source)
+        assertTrue(blocks.indexOf(image) < blocks.indexOf(table))
+        assertTrue(blocks.last() is MarkdownPreviewBlock.Text)
+    }
+
+    @Test fun plainTextCopyIncludesImageCaptionButNotPrivateFileReference() {
+        val text = MarkdownPreviewSupport.plainText("Avant\n\n![Promenade](images/123e4567-e89b-12d3-a456-426614174000.jpg)\n\nAprès")
+        assertTrue(text.contains("Promenade"))
+        assertTrue(!text.contains("images/"))
+        val titled = MarkdownPreviewSupport.plainText("![Légende](images/123e4567-e89b-12d3-a456-426614174000.jpg \"titre technique\")")
+        assertTrue(titled.contains("Légende"))
+        assertTrue(!titled.contains("images/") && !titled.contains("titre technique"))
+    }
+
+    @Test fun onlyStablePrivateRelativeImageReferencesAreAccepted() {
+        assertTrue(NoteImageStorage.SAFE_REFERENCE.matches("images/123e4567-e89b-12d3-a456-426614174000.jpg"))
+        assertTrue(!NoteImageStorage.SAFE_REFERENCE.matches("../private.jpg"))
+        assertTrue(!NoteImageStorage.SAFE_REFERENCE.matches("file:///storage/emulated/0/photo.jpg"))
+        assertTrue(!NoteImageStorage.SAFE_REFERENCE.matches("https://example.org/photo.jpg"))
+    }
+
+    private object HtmlText {
+        fun forTest(value: String) = value.replace(Regex("<[^>]+>"), "").trim()
+    }
 }
