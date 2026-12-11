@@ -50,6 +50,10 @@ class RoomPersistenceTest {
         val categories = dao.categories().first()
         val values = dao.values().first()
         CatalogSeeder.seed(db, context.assets)
+        val persistedPriority = categories.first { it.seedKey == "sommeil.ppc" }
+        dao.updateCategory(persistedPriority.copy(monthlyDisplayPriority = "LOW"))
+        CatalogSeeder.seed(db, context.assets)
+        assertEquals("LOW", dao.category(persistedPriority.id)?.monthlyDisplayPriority)
         assertEquals(22, dao.families().first().size)
         assertEquals(categories.size, dao.categories().first().size)
         assertEquals(values.size, dao.values().first().size)

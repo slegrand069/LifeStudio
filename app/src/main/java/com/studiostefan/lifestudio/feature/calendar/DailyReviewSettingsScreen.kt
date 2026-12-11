@@ -7,7 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,13 +23,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
+import android.app.AlarmManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studiostefan.lifestudio.core.data.*
 import kotlinx.coroutines.launch
@@ -49,6 +58,23 @@ fun DailyReviewSettingsScreen(vm: CalendarViewModel, onBack: () -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.setDailyReminder(reminder.copy(enabled = true)) else permissionError = true
     }
+    val exactAlarmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val alarmManager = context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) permissionError = true
+        else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else vm.setDailyReminder(reminder.copy(enabled = true))
+    }
+    fun requestReminderEnable() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
+            if (!alarmManager.canScheduleExactAlarms()) {
+                exactAlarmLauncher.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+                return
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else vm.setDailyReminder(reminder.copy(enabled = true))
+    }
     LaunchedEffect(reminder) { DailyReviewReminderScheduler.scheduleNext(context, reminder) }
     BackHandler(onBack = onBack)
 
@@ -65,13 +91,10 @@ fun DailyReviewSettingsScreen(vm: CalendarViewModel, onBack: () -> Unit) {
         when (tab) {
             ReviewSettingsTab.QUESTIONS -> ConfigList("Questions du bilan", "Faites glisser une ligne pour changer l’ordre. Les anciennes réponses sont conservées.", "QUESTION", config, categories, values, families, vm, onAdd = { addingSection = "QUESTION" })
             ReviewSettingsTab.ACTIVITIES -> ConfigList("Activités quotidiennes", "Choisissez les catégories proposées dans le bilan. Les mesures facultatives suivent le référentiel.", "ACTIVITY", config, categories, values, families, vm, onAdd = { addingSection = "ACTIVITY" })
-            ReviewSettingsTab.REMINDER -> ReminderSettings(reminder, onChange = vm::setDailyReminder, onRequestPermission = {
-                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else vm.setDailyReminder(reminder.copy(enabled = !reminder.enabled))
-            }, onPermissionError = { permissionError = true })
+            ReviewSettingsTab.REMINDER -> ReminderSettings(reminder, onChange = vm::setDailyReminder, onEnable = ::requestReminderEnable, onPermissionError = { permissionError = true })
         }
     }
-    if (permissionError) AlertDialog(onDismissRequest = { permissionError = false }, title = { Text("Autorisation de notification requise") }, text = { Text("Android doit autoriser les notifications pour afficher le rappel. Vous pouvez l’activer dans les paramètres système.") }, confirmButton = { TextButton(onClick = { permissionError = false }) { Text("Compris") } })
+    if (permissionError) AlertDialog(onDismissRequest = { permissionError = false }, title = { Text("Autorisation requise") }, text = { Text("Autorise les notifications et l’accès « Alarmes et rappels » dans les paramètres Android pour recevoir le rappel à l’heure programmée. Les restrictions d’économie d’énergie du téléphone peuvent encore retarder une notification.") }, confirmButton = { TextButton(onClick = { permissionError = false }) { Text("Compris") } })
     addingSection?.let { section ->
         val configured = config.map { it.categoryId }.toSet()
         val eligible = categories.filter { category -> category.isEnabled && category.id !in configured && (section == "ACTIVITY" || values.any { it.categoryId == category.id && it.isEnabled }) }
@@ -129,22 +152,37 @@ fun DailyReviewSettingsScreen(vm: CalendarViewModel, onBack: () -> Unit) {
     }, confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } })
 }
 
-@Composable private fun ReminderSettings(settings: DailyReminderSettings, onChange: (DailyReminderSettings) -> Unit, onRequestPermission: () -> Unit, onPermissionError: () -> Unit) {
+@Composable private fun ReminderSettings(settings: DailyReminderSettings, onChange: (DailyReminderSettings) -> Unit, onEnable: () -> Unit, onPermissionError: () -> Unit) {
     val context = LocalContext.current
     val days = listOf("L" to 1, "M" to 2, "M" to 3, "J" to 4, "V" to 5, "S" to 6, "D" to 7)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp)).clickable { if (!settings.enabled) onRequestPermission() else onChange(settings.copy(enabled = false)) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp)).clickable { if (!settings.enabled) onEnable() else onChange(settings.copy(enabled = false)) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Rappel quotidien", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Switch(checked = settings.enabled, onCheckedChange = { if (it) onRequestPermission() else onChange(settings.copy(enabled = false)) })
+            Switch(checked = settings.enabled, onCheckedChange = { if (it) onEnable() else onChange(settings.copy(enabled = false)) })
         }
-        Text("Le rappel est envoyé les jours choisis si le bilan du jour n’est pas encore enregistré.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Le rappel est envoyé à l’heure choisie, même si le bilan du jour existe déjà.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(onClick = { TimePickerDialog(context, { _, h, m -> onChange(settings.copy(hour = h, minute = m)) }, settings.hour, settings.minute, true).show() }, modifier = Modifier.fillMaxWidth().height(58.dp)) {
             Text("Heure", Modifier.weight(1f)); Text("%02d:%02d".format(settings.hour, settings.minute)); Text("  ›")
         }
         Text("Jours de la semaine", style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            days.forEach { (label, day) ->
-                FilterChip(selected = day in settings.weekdays, onClick = { val next = if (day in settings.weekdays) settings.weekdays - day else settings.weekdays + day; onChange(settings.copy(weekdays = next)) }, label = { Text(label) }, modifier = Modifier.weight(1f))
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(10.dp)).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha=.45f), RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Jours de rappel", style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                days.forEach { (label, day) ->
+                    val selected = day in settings.weekdays
+                    val shape = RoundedCornerShape(8.dp)
+                    Box(Modifier.weight(1f).aspectRatio(1f).clip(shape).background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.primary, shape).selectable(selected, role = Role.Checkbox) {
+                        val next = if (selected) settings.weekdays - day else settings.weekdays + day
+                        onChange(settings.copy(weekdays = next))
+                    }.testTag("reminder-day-$day"), contentAlignment = Alignment.Center) {
+                        Text(label, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary)); Text("Activé", Modifier.padding(start = 5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Spacer(Modifier.width(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))); Text("Désactivé", Modifier.padding(start = 5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }

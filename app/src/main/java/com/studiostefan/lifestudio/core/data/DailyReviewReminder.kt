@@ -37,7 +37,14 @@ object DailyReviewReminderScheduler {
             manager.cancel(pending)
             return
         }
-        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), pending)
+        val triggerAt = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && manager.canScheduleExactAlarms()) {
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        } else {
+            // Keep reminders functional when special exact-alarm access is unavailable;
+            // Android may delay this fallback, especially under Doze or manufacturer restrictions.
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        }
     }
 
     suspend fun refresh(context: Context) {
@@ -72,13 +79,11 @@ class DailyReviewReminderReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as LifeStudioApplication
                 val settings = app.settings.dailyReminder.first()
-                if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
+                val action = intent?.action
+                if (action != "com.studiostefan.lifestudio.DAILY_REVIEW_REMINDER") {
                     DailyReviewReminderScheduler.scheduleNext(context, settings)
-                } else if (settings.enabled && java.time.LocalDate.now().dayOfWeek.value in settings.weekdays) {
-                    val preferences = app.settings.preferences.first()
-                    val db = if (preferences.demoMode) app.demoDb else app.liveDb
-                    val dueDate = java.time.LocalDate.now().toString()
-                    if (db.calendarDao().dailyReview(dueDate) == null) DailyReviewReminderScheduler.showNotification(context)
+                } else if (DailyReminderSchedule.shouldNotify(settings, java.time.LocalDate.now())) {
+                    DailyReviewReminderScheduler.showNotification(context)
                     DailyReviewReminderScheduler.scheduleNext(context, settings)
                 } else DailyReviewReminderScheduler.scheduleNext(context, settings)
             } finally { pending.finish() }

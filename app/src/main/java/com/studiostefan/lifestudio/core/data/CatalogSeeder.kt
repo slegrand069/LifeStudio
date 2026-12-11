@@ -128,7 +128,8 @@ object CatalogSeeder {
                         systemCode = existing?.systemCode ?: if (seed.systemRequired) "category:${seed.key}" else null,
                         normalizedName = normalized, seedKey = seed.key, isEnabled = true,
                         measureType = seed.measureType, measureUnit = seed.measureUnit,
-                        measureRequired = seed.measureRequired
+                        measureRequired = seed.measureRequired,
+                        monthlyDisplayPriority = existing?.monthlyDisplayPriority ?: "NORMAL"
                     )
                     if (existing == null) dao.insertCategory(entity) else dao.updateCategory(entity)
                     matchedCategoryIds += entity.id

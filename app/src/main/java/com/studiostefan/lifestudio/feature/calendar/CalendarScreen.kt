@@ -39,7 +39,7 @@ private fun isHoliday(d:LocalDate)= (d.monthValue==1&&d.dayOfMonth==1)||(d.month
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun CalendarScreen(vm:CalendarViewModel,prefs:UserPreferences,onNavigate:(String)->Unit){
- val date by vm.date.collectAsStateWithLifecycle();val tab by vm.tab.collectAsStateWithLifecycle();val events by vm.events.collectAsStateWithLifecycle();val categories by vm.categories.collectAsStateWithLifecycle();val values by vm.values.collectAsStateWithLifecycle();val notes by vm.notes.collectAsStateWithLifecycle();val catalogWarning by vm.catalogWarning.collectAsStateWithLifecycle();val noteDates=remember(notes){notes.map{it.date}.toSet()}
+ val date by vm.date.collectAsStateWithLifecycle();val tab by vm.tab.collectAsStateWithLifecycle();val events by vm.events.collectAsStateWithLifecycle();val categories by vm.categories.collectAsStateWithLifecycle();val values by vm.values.collectAsStateWithLifecycle();val families by vm.families.collectAsStateWithLifecycle();val notes by vm.notes.collectAsStateWithLifecycle();val catalogWarning by vm.catalogWarning.collectAsStateWithLifecycle();val noteDates=remember(notes){notes.map{it.date}.toSet()}
  val reviews by vm.dailyReviews.collectAsStateWithLifecycle();val reviewDates=remember(reviews){reviews.map{it.date}.toSet()};val reviewConfirmation by vm.reviewConfirmation.collectAsStateWithLifecycle();val snackbar=remember{SnackbarHostState()};val hasReview=date.toString() in reviewDates
  LaunchedEffect(reviewConfirmation){if(reviewConfirmation){snackbar.showSnackbar("Bilan enregistré");vm.dismissReviewConfirmation()}}
  val context= LocalContext.current;var fabOpen by remember{mutableStateOf(false)};var selected by remember{mutableStateOf<EventEntity?>(null)}
@@ -59,7 +59,7 @@ private fun isHoliday(d:LocalDate)= (d.monthValue==1&&d.dayOfMonth==1)||(d.month
   }
   catalogWarning?.let{warning->Surface(color=scheme.errorContainer,contentColor=scheme.onErrorContainer,modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(horizontal=12.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically){Text(warning,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall);TextButton(onClick=vm::dismissCatalogWarning){Text("OK")}}}}
   PeriodNavigator(date,tab,vm::shift,hasNote=(tab==CalendarTab.DAY&&date.toString() in noteDates),onNote={onNavigate("notes")}){DatePickerDialog(context,{_,y,m,d->vm.selectDate(LocalDate.of(y,m+1,d))},date.year,date.monthValue-1,date.dayOfMonth).show()}
-  when(tab){CalendarTab.DAY->DayView(date,events,categories,values,vm::setTask,{selected=it});CalendarTab.WEEK->WeekView(date,events,categories,values,noteDates,{day->vm.selectDate(day);vm.chooseTab(CalendarTab.DAY)},{selected=it},{day->vm.selectDate(day);onNavigate("notes")});CalendarTab.MONTH->MonthView(date,events,categories,values,noteDates,{day->vm.selectDate(day);vm.chooseTab(CalendarTab.DAY)},{day->vm.selectDate(day);onNavigate("notes")})}
+  when(tab){CalendarTab.DAY->DayView(date,events,categories,values,families,vm::setTask,{selected=it});CalendarTab.WEEK->WeekView(date,events,categories,values,families,noteDates,{day->vm.selectDate(day);vm.chooseTab(CalendarTab.DAY)},{selected=it},{day->vm.selectDate(day);onNavigate("notes")});CalendarTab.MONTH->MonthView(date,events,categories,values,noteDates,{day->vm.selectDate(day);vm.chooseTab(CalendarTab.DAY)},{day->vm.selectDate(day);onNavigate("notes")})}
  }
  Box(Modifier.fillMaxSize(),contentAlignment=Alignment.BottomEnd){
   if(fabOpen) Column(Modifier.padding(end=16.dp,bottom=88.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surface).border(1.dp,scheme.outline,RoundedCornerShape(16.dp))){listOf("Créer un événement" to "event-create",(if(hasReview)"Modifier le bilan" else "Bilan quotidien") to "daily-review",(if(date.toString() in noteDates)"Consulter la note" else "Nouvelle note") to "notes").forEach{(label,route)->Text(label,Modifier.fillMaxWidth().clickable{if(route=="daily-review")vm.beginDailyReview(date);onNavigate(route);fabOpen=false}.padding(horizontal=16.dp,vertical=14.dp),style=MaterialTheme.typography.bodyMedium,color=scheme.onSurface)}}
@@ -78,8 +78,8 @@ private val ColorWhite get()=androidx.compose.ui.graphics.Color.White
  HorizontalDivider(color=MaterialTheme.colorScheme.outline)
 }
 
-@Composable private fun DayView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,setState:(EventEntity,String?)->Unit,onOpen:(EventEntity)->Unit){
- val day=CalendarEventRules.forDay(date,events,categories,values)
+@Composable private fun DayView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,families:List<CategoryFamilyEntity>,setState:(EventEntity,String?)->Unit,onOpen:(EventEntity)->Unit){
+ val day=CalendarEventRules.forDay(date,events,categories,values,families)
  val unscheduled=day.filter{it.startTime==null}
  val timed=day.filter{it.startTime!=null}
  LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(bottom=96.dp)){
@@ -102,13 +102,13 @@ private val ColorWhite get()=androidx.compose.ui.graphics.Color.White
 private fun stateColor(state:String)=when(state){"DONE"->androidx.compose.ui.graphics.Color(0xFF3C7A68);"CANCELLED"->androidx.compose.ui.graphics.Color(0xFFB36B51);else->androidx.compose.ui.graphics.Color(0xFF476B91)}
 private fun v(values:List<CategoryValueEntity>,id:String)=values.firstOrNull{it.id==id}
 
-@Composable private fun WeekView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,noteDates:Set<String>,openDay:(LocalDate)->Unit,open:(EventEntity)->Unit,openNote:(LocalDate)->Unit){
+@Composable private fun WeekView(date:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,families:List<CategoryFamilyEntity>,noteDates:Set<String>,openDay:(LocalDate)->Unit,open:(EventEntity)->Unit,openNote:(LocalDate)->Unit){
  val days=CalendarMath.weekDays(date)
  val scroll=rememberScrollState()
  Column(Modifier.fillMaxSize()){
   Row(Modifier.fillMaxWidth().height(76.dp).background(MaterialTheme.colorScheme.surface)){days.forEach{d->DayHeader(d,date,d.toString() in noteDates,Modifier.weight(1f),{openDay(d)},{openNote(d)})}}
   BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-   val lists=remember(days,events,categories,values){days.map{d->CalendarEventRules.forWeekDay(d,events,categories,values)}}
+   val lists=remember(days,events,categories,values,families){days.map{d->CalendarEventRules.forWeekDay(d,events,categories,values,families)}}
    val maxEvents=lists.maxOfOrNull{it.size}?:0
    val contentHeight=maxOf(maxHeight,(maxEvents*48+2).dp)
    Row(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -131,28 +131,30 @@ private fun v(values:List<CategoryValueEntity>,id:String)=values.firstOrNull{it.
   val rows=cells.chunked(7)
   Column(Modifier.fillMaxSize()){rows.forEach{week->Row(Modifier.weight(1f).fillMaxWidth()){week.forEach{d->
     val dayEvents=CalendarEventRules.forMonthCell(d,events,categories,values)
-    val emojis=dayEvents.mapNotNull{event->values.firstOrNull{v->v.id==event.valueId}?.emoji};MonthCell(d,date,emojis,dayEvents.size,d.toString() in noteDates,Modifier.weight(1f),{select(d)},{openNote(d)})
+    MonthCell(d,date,dayEvents,categories,values,d.toString() in noteDates,Modifier.weight(1f),{select(d)},{openNote(d)})
    }}}
   }
  }
 }
-@Composable private fun MonthCell(d:LocalDate,month:LocalDate,emojis:List<String>,eligibleCount:Int,hasNote:Boolean,modifier:Modifier,onClick:()->Unit,onNote:()->Unit){
+@Composable private fun MonthCell(d:LocalDate,month:LocalDate,events:List<EventEntity>,categories:List<CategoryEntity>,values:List<CategoryValueEntity>,hasNote:Boolean,modifier:Modifier,onClick:()->Unit,onNote:()->Unit){
  val today=d==LocalDate.now();val adjacent=d.month!=month.month
  BoxWithConstraints(modifier.fillMaxHeight().background(if(d.dayOfWeek.value>=6||isHoliday(d))MaterialTheme.colorScheme.secondary.copy(.42f) else MaterialTheme.colorScheme.background).border(.35.dp,MaterialTheme.colorScheme.outline).clickable(onClick=onClick).padding(horizontal=2.dp,vertical=2.dp)) {
-  val nineEmojiFooter=if(eligibleCount>9)12f else 0f
+  val nineEmojiFooter=if(events.size>9)12f else 0f
   val nineEmojiSpace=maxHeight.value-22f-nineEmojiFooter-6f
   val capacity=com.studiostefan.lifestudio.domain.calendar.MonthEmojiCapacity.forAvailableHeightDp(nineEmojiSpace)
-  val emojiAreaHeight=maxHeight.value-22f-(if(eligibleCount>capacity)12f else 0f)
+  val emojiAreaHeight=maxHeight.value-22f-(if(events.size>capacity)12f else 0f)
   val compactRows=capacity==6&&emojiAreaHeight<42f
+  val monthlyEmojiEvents=CalendarEventRules.monthlyEmojiEvents(events,categories,values,capacity)
+  val emojis=monthlyEmojiEvents.mapNotNull{event->values.firstOrNull{it.id==event.valueId}?.emoji}
   Column(Modifier.fillMaxSize()) {
    Box(Modifier.fillMaxWidth().height(22.dp)){
     Box(Modifier.align(Alignment.Center).size(20.dp).clip(CircleShape).background(if(today)MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent),contentAlignment=Alignment.Center){Text(d.dayOfMonth.toString(),fontSize=12.sp,color=if(today)MaterialTheme.colorScheme.onPrimary else if(adjacent)MaterialTheme.colorScheme.onSurface.copy(.42f) else MaterialTheme.colorScheme.onSurface)}
     if(hasNote)Box(Modifier.align(Alignment.TopEnd).size(24.dp).clickable(onClick=onNote),contentAlignment=Alignment.TopEnd){Image(painterResource(com.studiostefan.lifestudio.R.drawable.ic_note_figma),"Ouvrir la note",Modifier.padding(end=1.dp).size(14.dp))}
    }
    Column(Modifier.fillMaxWidth().weight(1f).padding(top=if(compactRows)4.dp else 6.dp).clipToBounds(),verticalArrangement=Arrangement.spacedBy(if(compactRows)0.dp else 4.dp)) {
-    emojis.take(CalendarEventRules.visibleEmojiCount(emojis.size,capacity)).chunked(3).forEach{row->Row(Modifier.fillMaxWidth()){row.forEach{emoji->Text(emoji,fontSize=13.sp,lineHeight=16.sp,modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.Start)}}}
+    CalendarEventRules.fixedMonthlyEmojiRows(emojis,capacity).forEach{row->Row(Modifier.fillMaxWidth()){row.forEach{emoji->Box(Modifier.weight(1f).height(18.dp),contentAlignment=Alignment.TopStart){emoji?.let{Text(it,fontSize=13.sp,lineHeight=16.sp)}}}}}
    }
-   val overflow=CalendarEventRules.overflowCount(eligibleCount,capacity)
+   val overflow=CalendarEventRules.monthlyOverflowCount(events,categories,values,capacity)
    if(overflow>0)Text("+$overflow",Modifier.fillMaxWidth(),fontSize=10.sp,color=MaterialTheme.colorScheme.primary,lineHeight=12.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Start)
   }
  }
