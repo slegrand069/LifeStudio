@@ -102,6 +102,9 @@ class NoteImageStorage(context: Context, demoMode: Boolean) {
         File(root, entity.relativePath.removePrefix("images/")).canonicalFile.takeIf { it.parentFile == root }?.delete()
     }
 
+    /** Private directory for the portable backup engine; callers still validate every child path. */
+    fun storageDirectory(): File = root
+
     /** Temporary imports never have Markdown references and are safe to remove after a process interruption. */
     suspend fun cleanupInterruptedImports() = withContext(Dispatchers.IO) {
         root.listFiles()?.filter { it.isFile && it.name.endsWith(".import") }?.forEach(File::delete)

@@ -61,6 +61,7 @@ data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:Stri
  @Query("SELECT * FROM categories ORDER BY priority,name") fun categories():Flow<List<CategoryEntity>>
  @Query("SELECT * FROM category_families ORDER BY priority,name") fun families():Flow<List<CategoryFamilyEntity>>
  @Query("SELECT * FROM category_families") suspend fun allFamilies():List<CategoryFamilyEntity>
+ @Query("SELECT * FROM category_recents") suspend fun allRecents():List<CategoryRecentEntity>
  @Query("SELECT * FROM categories") suspend fun allCategories():List<CategoryEntity>
  @Query("SELECT * FROM categories WHERE id=:id LIMIT 1") suspend fun category(id:String):CategoryEntity?
  @Query("SELECT * FROM category_values") suspend fun allValues():List<CategoryValueEntity>
@@ -115,9 +116,34 @@ data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:Stri
  @Query("SELECT * FROM recurrence_rules") fun observeRecurrenceRules():Flow<List<RecurrenceRuleEntity>>
  @Query("SELECT * FROM occurrence_exceptions") fun observeOccurrenceExceptions():Flow<List<OccurrenceExceptionEntity>>
  @Query("SELECT * FROM occurrence_exceptions WHERE seriesEventId=:seriesId") suspend fun exceptionsForSeries(seriesId:String):List<OccurrenceExceptionEntity>
+ @Query("SELECT * FROM recurrence_rules") suspend fun allRecurrenceRules():List<RecurrenceRuleEntity>
+ @Query("SELECT * FROM occurrence_exceptions") suspend fun allOccurrenceExceptions():List<OccurrenceExceptionEntity>
+ @Query("SELECT * FROM daily_reviews") suspend fun allDailyReviews():List<DailyReviewEntity>
  @Query("SELECT * FROM recurrence_rules WHERE seriesEventId=:seriesId LIMIT 1") suspend fun recurrenceRule(seriesId:String):RecurrenceRuleEntity?
  @Upsert suspend fun upsertRecurrenceRule(value:RecurrenceRuleEntity)
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun upsertOccurrenceException(value:OccurrenceExceptionEntity)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertFamilies(values:List<CategoryFamilyEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertCategories(values:List<CategoryEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertValues(values:List<CategoryValueEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertRecents(values:List<CategoryRecentEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertEvents(values:List<EventEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertRules(values:List<RecurrenceRuleEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertExceptions(values:List<OccurrenceExceptionEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertNotes(values:List<DailyNoteEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertImages(values:List<NoteImageEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertReviews(values:List<DailyReviewEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertReviewConfigs(values:List<DailyReviewConfigEntity>)
+ @Query("DELETE FROM occurrence_exceptions") suspend fun deleteAllExceptions()
+ @Query("DELETE FROM recurrence_rules") suspend fun deleteAllRules()
+ @Query("DELETE FROM events") suspend fun deleteAllEvents()
+ @Query("DELETE FROM daily_review_config") suspend fun deleteAllReviewConfigs()
+ @Query("DELETE FROM daily_reviews") suspend fun deleteAllReviews()
+ @Query("DELETE FROM daily_notes") suspend fun deleteAllNotes()
+ @Query("DELETE FROM note_images") suspend fun deleteAllImages()
+ @Query("DELETE FROM category_recents") suspend fun deleteAllRecents()
+ @Query("DELETE FROM category_values") suspend fun deleteAllValues()
+ @Query("DELETE FROM categories") suspend fun deleteAllCategories()
+ @Query("DELETE FROM category_families") suspend fun deleteAllFamilies()
  @Query("DELETE FROM occurrence_exceptions WHERE seriesEventId=:seriesId AND occurrenceOrdinal=:ordinal") suspend fun deleteOccurrenceException(seriesId:String,ordinal:Long)
  @Query("DELETE FROM occurrence_exceptions WHERE seriesEventId=:seriesId AND occurrenceOrdinal>=:ordinal") suspend fun deleteExceptionsFrom(seriesId:String,ordinal:Long)
  @Query("DELETE FROM occurrence_exceptions WHERE seriesEventId=:seriesId") suspend fun deleteExceptionsForSeries(seriesId:String)
