@@ -6,8 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.studiostefan.lifestudio.core.data.*
 import com.studiostefan.lifestudio.feature.notes.NoteImageStorage
+import com.studiostefan.lifestudio.feature.automatic.AstronomyCalculator
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -46,6 +48,16 @@ class BackupArchiveRoundTripTest {
         dao.insertValues(listOf(CategoryValueEntity("value-test","category-test","🎹","Piano",1,"VALUE_TEST","piano",true)))
         dao.insertRecents(listOf(CategoryRecentEntity("category-test",1234)))
         dao.insertEvents(listOf(EventEntity("event-test","value-test","Événement lié",date,date,"09:00","10:00","description", "TODO","MANUAL","18.5","km",now,now,"DECIMAL",null,"LOW","Studio","$date","category-test")))
+        dao.insertEvents(listOf(EventEntity("screen-time-test","value-test","Temps d’écran","2026-12-11","2026-12-11",source="AUTOMATIC_SCREEN_TIME",numericUnit="min",createdAt=now,updatedAt=now,measurementType="DURATION",durationMinutes=95)))
+        dao.insertAutomaticLocations(listOf(
+            AutomaticLocationEntity("loc-lyon","Lyon","Auvergne-Rhône-Alpes","France",45.7640,4.8357,"Europe/Paris","2026-12-08",now),
+            AutomaticLocationEntity("loc-venice","Venise","Vénétie","Italie",45.4408,12.3155,"Europe/Rome","2026-12-10",now),
+            AutomaticLocationEntity("loc-lyon-return","Lyon","Auvergne-Rhône-Alpes","France",45.7640,4.8357,"Europe/Paris","2026-12-12",now)
+        ))
+        dao.insertDailyWeather(listOf(
+            DailyWeatherEntity("2026-12-09","loc-lyon",weatherCode=3,temperatureMin=2.0,temperatureMax=8.0,sunshineSeconds=1800.0,isHistorical=true,isConsolidated=true,fetchedAt=now),
+            DailyWeatherEntity("2026-12-11","loc-venice",weatherCode=61,temperatureMin=7.0,temperatureMax=12.0,precipitationSum=4.5,sunshineSeconds=900.0,isHistorical=true,isConsolidated=true,fetchedAt=now)
+        ))
         dao.insertRules(listOf(RecurrenceRuleEntity("event-test","DAILY",2,"2026-12-31",date,0)))
         dao.insertExceptions(listOf(OccurrenceExceptionEntity("event-test",1,"OVERRIDE",1 shl 1,title="Occurrence personnalisée",updatedAt=now,locationText="Lieu personnalisé")))
         val id=UUID.randomUUID().toString();val path="images/$id.png"
@@ -63,14 +75,26 @@ class BackupArchiveRoundTripTest {
     }
 
     @Test fun archiveRoundTripPreservesAllPersonalRowsPreferencesAndImageBytesAndExcludesDemo() = runBlocking {
+        settings.setAutomaticData(AutomaticDataPreferences(sunEnabled=true,moonEnabled=true,weatherEnabled=true,screenTimeEnabled=true))
         val before=personal.exportSnapshot()
         val beforePrefs=settings.exportPortable()
+        val veniceDay=LocalDate.parse("2026-12-11")
+        val astronomyBefore=AstronomyCalculator.calculate(veniceDay,before.automaticLocations.single{it.id=="loc-venice"})
         val artifact=engine.create("MANUAL")
         try {
+            val retained=context.getExternalFilesDir("life06-audit")!!.apply{mkdirs()}.resolve("LifeStudio_LIFE06_roundtrip_fixture.zip")
+            artifact.file.copyTo(retained,true)
             val prepared=engine.validateFile(artifact.file)
             try {
                 assertEquals(1,prepared.manifest.formatVersion.substringBefore('.').toInt())
-                assertEquals(1,prepared.data.events.size)
+                assertEquals(2,prepared.data.events.size)
+                assertEquals("AUTOMATIC_SCREEN_TIME",prepared.data.events.single{it.id=="screen-time-test"}.source)
+                assertEquals(95,prepared.data.events.single{it.id=="screen-time-test"}.durationMinutes)
+                assertEquals(listOf("2026-12-08","2026-12-10","2026-12-12"),prepared.data.automaticLocations.map{it.effectiveFromDate}.sorted())
+                assertEquals(2,prepared.data.consolidatedWeather.size)
+                assertEquals("loc-venice",prepared.data.consolidatedWeather.single{it.date=="2026-12-11"}.locationId)
+                assertEquals("B:true",prepared.preferences.values["automatic_weather_enabled"])
+                assertEquals("B:true",prepared.preferences.values["automatic_screen_time_enabled"])
                 assertEquals(1,prepared.data.recurrenceRules.size)
                 assertEquals(1,prepared.data.occurrenceExceptions.size)
                 assertEquals(1,prepared.data.dailyReviews.size)
@@ -83,6 +107,10 @@ class BackupArchiveRoundTripTest {
                 assertEquals(before,personal.exportSnapshot())
                 assertEquals(beforePrefs,settings.exportPortable())
                 assertEquals("Occurrence personnalisée",personal.exportSnapshot().exceptions.single().title)
+                val restored=personal.exportSnapshot()
+                assertEquals(95,restored.events.single{it.id=="screen-time-test"}.durationMinutes)
+                assertEquals("loc-venice",restored.consolidatedWeather.single{it.date=="2026-12-11"}.locationId)
+                assertEquals(astronomyBefore,AstronomyCalculator.calculate(veniceDay,restored.automaticLocations.single{it.id=="loc-venice"}))
             } finally { prepared.close() }
         } finally { artifact.file.delete() }
     }

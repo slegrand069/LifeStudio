@@ -61,11 +61,14 @@ class LifeStudioApplication : android.app.Application() {
 
 class MainActivity : ComponentActivity() {
     private val openReviewRequest = androidx.compose.runtime.mutableIntStateOf(0)
+    private var calendarModel:CalendarViewModel?=null
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_DAILY_REVIEW, false)) openReviewRequest.intValue++
     }
+
+    override fun onResume() { super.onResume(); calendarModel?.onAppResumed(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,13 +78,20 @@ class MainActivity : ComponentActivity() {
         val app = application as LifeStudioApplication
         lifecycleScope.launch { DailyReviewReminderScheduler.refresh(this@MainActivity) }
         lifecycleScope.launch { com.studiostefan.lifestudio.feature.backup.AutomaticBackupScheduler.refresh(this@MainActivity, app.settings.backupConfiguration.first()) }
+        lifecycleScope.launch { com.studiostefan.lifestudio.feature.automatic.AutomaticDataScheduler.refresh(this@MainActivity,app.settings.automaticData.first().let{it.weatherEnabled||it.screenTimeEnabled}) }
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                CalendarViewModel(CalendarRepository(app.liveDb, app.assets), CalendarRepository(app.demoDb, app.assets), app.settings, DemoRepository(app.demoDb)) as T
+                CalendarViewModel(CalendarRepository(app.liveDb, app.assets), CalendarRepository(app.demoDb, app.assets), app.settings, DemoRepository(app.demoDb),com.studiostefan.lifestudio.feature.automatic.AutomaticDataRepository(app.liveDb)) as T
         }
         val model = ViewModelProvider(this, factory)[CalendarViewModel::class.java]
+        calendarModel=model
         model.initializeCatalogs()
+        lifecycleScope.launch {
+            if(!app.settings.preferences.first().demoMode){
+                withContext(Dispatchers.IO){com.studiostefan.lifestudio.feature.automatic.AutomaticDataRepository(app.liveDb).refresh(this@MainActivity,false)}
+            }
+        }
         setContent {
             val settings by app.settings.preferences.collectAsState(initial = UserPreferences())
             LifeStudioTheme(settings.theme) {

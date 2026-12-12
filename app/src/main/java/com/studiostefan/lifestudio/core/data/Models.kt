@@ -54,6 +54,11 @@ data class NoteImageEntity(
 @Entity(tableName="daily_review_config",foreignKeys=[ForeignKey(entity=CategoryEntity::class,parentColumns=["id"],childColumns=["categoryId"],onDelete=ForeignKey.RESTRICT)],indices=[Index(value=["categoryId"],unique=true),Index(value=["section","sortOrder"])])
 data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:String,val section:String,val sortOrder:Int,val enabled:Boolean=true)
 
+@Entity(tableName="automatic_locations", indices=[Index(value=["effectiveFromDate"],unique=true)])
+data class AutomaticLocationEntity(@PrimaryKey val id:String,val name:String,val region:String?=null,val country:String?=null,val latitude:Double,val longitude:Double,val timezone:String,val effectiveFromDate:String,val createdAt:String=Instant.now().toString())
+@Entity(tableName="daily_weather",primaryKeys=["date","locationId"],foreignKeys=[ForeignKey(entity=AutomaticLocationEntity::class,parentColumns=["id"],childColumns=["locationId"],onDelete=ForeignKey.CASCADE)],indices=[Index("locationId"),Index("date")])
+data class DailyWeatherEntity(val date:String,val locationId:String,val weatherCode:Int?=null,val temperatureMin:Double?=null,val temperatureMax:Double?=null,val windDirection:Double?=null,val windSpeedMax:Double?=null,val windGustsMax:Double?=null,val precipitationSum:Double?=null,val precipitationProbabilityMax:Double?=null,val uvIndexMax:Double?=null,val sunshineSeconds:Double?=null,val isHistorical:Boolean=false,val isConsolidated:Boolean=false,val fetchedAt:String=Instant.now().toString())
+
 @Dao interface CalendarDao {
  @Query("SELECT * FROM events WHERE startDate <= :date AND endDate >= :date ORDER BY startTime IS NOT NULL,startTime,title") fun eventsOn(date:String):Flow<List<EventEntity>>
  @Query("SELECT * FROM events WHERE startDate <= :end AND endDate >= :start ORDER BY startDate,startTime,title") fun eventsBetween(start:String,end:String):Flow<List<EventEntity>>
@@ -70,6 +75,29 @@ data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:Stri
  @Query("SELECT * FROM daily_notes WHERE date=:date LIMIT 1") suspend fun note(date:String):DailyNoteEntity?
  @Query("SELECT * FROM daily_reviews WHERE date=:date LIMIT 1") suspend fun dailyReview(date:String):DailyReviewEntity?
  @Query("SELECT * FROM daily_reviews ORDER BY date") fun dailyReviews():Flow<List<DailyReviewEntity>>
+ @Query("SELECT * FROM automatic_locations ORDER BY effectiveFromDate") fun automaticLocations():Flow<List<AutomaticLocationEntity>>
+ @Query("SELECT * FROM automatic_locations ORDER BY effectiveFromDate") suspend fun allAutomaticLocations():List<AutomaticLocationEntity>
+ @Query("SELECT * FROM automatic_locations WHERE effectiveFromDate<=:date ORDER BY effectiveFromDate DESC LIMIT 1") suspend fun locationForDate(date:String):AutomaticLocationEntity?
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertAutomaticLocation(value:AutomaticLocationEntity)
+ @Query("UPDATE automatic_locations SET name=:name,region=:region,country=:country,latitude=:latitude,longitude=:longitude,timezone=:timezone WHERE effectiveFromDate=:effectiveFromDate") suspend fun updateLocationForEffectiveDate(effectiveFromDate:String,name:String,region:String?,country:String?,latitude:Double,longitude:Double,timezone:String):Int
+ @Query("UPDATE automatic_locations SET effectiveFromDate=:newDate WHERE id=:id") suspend fun moveLocationEffectiveDate(id:String,newDate:String):Int
+ @Upsert suspend fun upsertDailyWeather(value:DailyWeatherEntity)
+ @Query("SELECT * FROM daily_weather WHERE date=:date ORDER BY isConsolidated DESC,fetchedAt DESC LIMIT 1") suspend fun weatherForDate(date:String):DailyWeatherEntity?
+ @Query("SELECT * FROM daily_weather WHERE date=:date ORDER BY isConsolidated DESC,fetchedAt DESC LIMIT 1") fun observeWeatherForDate(date:String):Flow<DailyWeatherEntity?>
+ @Query("SELECT * FROM daily_weather WHERE date=:date AND locationId=:locationId LIMIT 1") suspend fun weatherForDateAndLocation(date:String,locationId:String):DailyWeatherEntity?
+ @Query("SELECT * FROM daily_weather WHERE date=:date AND locationId=:locationId LIMIT 1") fun observeWeatherForDateAndLocation(date:String,locationId:String):Flow<DailyWeatherEntity?>
+ @Query("SELECT * FROM daily_weather WHERE date<=:date AND date>=:fromDate ORDER BY date") suspend fun weatherBetween(fromDate:String,date:String):List<DailyWeatherEntity>
+ @Query("SELECT * FROM daily_weather WHERE isConsolidated=1 ORDER BY date") suspend fun consolidatedWeather():List<DailyWeatherEntity>
+ @Query("SELECT * FROM daily_weather WHERE locationId=:locationId AND date>=:fromDate AND isConsolidated=0") suspend fun forecastWeatherForLocation(locationId:String,fromDate:String):List<DailyWeatherEntity>
+ @Query("DELETE FROM daily_weather WHERE date=:date AND locationId=:locationId AND isConsolidated=0") suspend fun deleteForecastWeather(date:String,locationId:String)
+ @Query("DELETE FROM daily_weather") suspend fun deleteAllWeather()
+ @Query("DELETE FROM automatic_locations") suspend fun deleteAllAutomaticLocations()
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertAutomaticLocations(values:List<AutomaticLocationEntity>)
+ @Insert(onConflict=OnConflictStrategy.ABORT) suspend fun insertDailyWeather(values:List<DailyWeatherEntity>)
+ @Query("SELECT * FROM events WHERE source='AUTOMATIC_SCREEN_TIME' AND startDate=:date LIMIT 1") suspend fun screenTimeEvent(date:String):EventEntity?
+ @Query("SELECT * FROM events WHERE source='AUTOMATIC_SCREEN_TIME' AND startDate<=:endDate AND startDate>=:startDate ORDER BY startDate") suspend fun screenTimeEvents(startDate:String,endDate:String):List<EventEntity>
+ @Query("SELECT * FROM events WHERE source='AUTOMATIC_SCREEN_TIME'") suspend fun allScreenTimeEvents():List<EventEntity>
+ @Query("SELECT * FROM events WHERE source='AUTOMATIC_SCREEN_TIME' ORDER BY updatedAt DESC LIMIT 1") fun observeLatestScreenTimeEvent():Flow<EventEntity?>
  @Query("SELECT * FROM daily_review_config ORDER BY section,sortOrder") fun dailyReviewConfig():Flow<List<DailyReviewConfigEntity>>
  @Query("SELECT * FROM daily_review_config ORDER BY section,sortOrder") suspend fun allDailyReviewConfig():List<DailyReviewConfigEntity>
  @Query("SELECT * FROM events WHERE reviewDate=:date") suspend fun reviewEvents(date:String):List<EventEntity>
@@ -151,7 +179,7 @@ data class DailyReviewConfigEntity(@PrimaryKey val id:String,val categoryId:Stri
  @Transaction suspend fun insertCategoryWithValue(c:CategoryEntity,v:CategoryValueEntity){require(insertCategory(c)!=-1L){"Une catégorie de ce nom existe déjà dans cette famille."};require(insertValue(v)!=-1L){"La valeur de catégorie existe déjà."}}
 }
 
-@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class,NoteImageEntity::class,DailyReviewEntity::class,DailyReviewConfigEntity::class],version=8,exportSchema=true)
+@Database(entities=[CategoryFamilyEntity::class,CategoryEntity::class,CategoryValueEntity::class,CategoryRecentEntity::class,EventEntity::class,RecurrenceRuleEntity::class,OccurrenceExceptionEntity::class,DailyNoteEntity::class,NoteImageEntity::class,DailyReviewEntity::class,DailyReviewConfigEntity::class,AutomaticLocationEntity::class,DailyWeatherEntity::class],version=9,exportSchema=true)
 abstract class AppDatabase:RoomDatabase(){
  abstract fun calendarDao():CalendarDao
  companion object {
@@ -214,7 +242,14 @@ abstract class AppDatabase:RoomDatabase(){
    db.execSQL("CREATE TABLE IF NOT EXISTS note_images (id TEXT NOT NULL PRIMARY KEY, relativePath TEXT NOT NULL, mimeType TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, byteSize INTEGER NOT NULL, importedAt TEXT NOT NULL, isCommitted INTEGER NOT NULL DEFAULT 0)")
    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_note_images_relativePath ON note_images(relativePath)")
   }}
-  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8).build()
+  val MIGRATION_8_9=object:Migration(8,9){override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+   db.execSQL("CREATE TABLE IF NOT EXISTS automatic_locations (id TEXT NOT NULL PRIMARY KEY,name TEXT NOT NULL,region TEXT,country TEXT,latitude REAL NOT NULL,longitude REAL NOT NULL,timezone TEXT NOT NULL,effectiveFromDate TEXT NOT NULL,createdAt TEXT NOT NULL)")
+   db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_automatic_locations_effectiveFromDate ON automatic_locations(effectiveFromDate)")
+   db.execSQL("CREATE TABLE IF NOT EXISTS daily_weather (date TEXT NOT NULL,locationId TEXT NOT NULL,weatherCode INTEGER,temperatureMin REAL,temperatureMax REAL,windDirection REAL,windSpeedMax REAL,windGustsMax REAL,precipitationSum REAL,precipitationProbabilityMax REAL,uvIndexMax REAL,sunshineSeconds REAL,isHistorical INTEGER NOT NULL,isConsolidated INTEGER NOT NULL,fetchedAt TEXT NOT NULL,PRIMARY KEY(date,locationId),FOREIGN KEY(locationId) REFERENCES automatic_locations(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+   db.execSQL("CREATE INDEX IF NOT EXISTS index_daily_weather_locationId ON daily_weather(locationId)")
+   db.execSQL("CREATE INDEX IF NOT EXISTS index_daily_weather_date ON daily_weather(date)")
+  }}
+  fun create(context:Context,name:String)=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9).build()
  }
 }
 class CalendarRepository(private val db:AppDatabase,private val assets:AssetManager?=null){

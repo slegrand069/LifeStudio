@@ -8,13 +8,14 @@ internal suspend fun AppDatabase.exportSnapshot(): RoomBackupSnapshot = withTran
     RoomBackupSnapshot(
         dao.allFamilies(), dao.allCategories(), dao.allValues(), dao.allRecents(), dao.allEvents(),
         dao.allRecurrenceRules(), dao.allOccurrenceExceptions(), dao.allNotesSnapshot(), dao.noteImages(),
-        dao.allDailyReviews(), dao.allDailyReviewConfig()
+        dao.allDailyReviews(), dao.allDailyReviewConfig(), dao.allAutomaticLocations(), dao.consolidatedWeather()
     )
 }
 
 internal suspend fun AppDatabase.replaceWith(snapshot: RoomBackupSnapshot) = withTransaction {
     val dao = calendarDao()
     dao.deleteAllExceptions(); dao.deleteAllRules(); dao.deleteAllEvents()
+    dao.deleteAllWeather(); dao.deleteAllAutomaticLocations()
     dao.deleteAllReviewConfigs(); dao.deleteAllReviews(); dao.deleteAllNotes(); dao.deleteAllImages()
     dao.deleteAllRecents(); dao.deleteAllValues(); dao.deleteAllCategories(); dao.deleteAllFamilies()
     dao.insertFamilies(snapshot.families)
@@ -28,4 +29,6 @@ internal suspend fun AppDatabase.replaceWith(snapshot: RoomBackupSnapshot) = wit
     dao.insertImages(snapshot.images.map { it.copy(isCommitted = true) })
     dao.insertReviews(snapshot.reviews)
     dao.insertReviewConfigs(snapshot.reviewConfiguration)
+    dao.insertAutomaticLocations(snapshot.automaticLocations)
+    dao.insertDailyWeather(snapshot.consolidatedWeather)
 }

@@ -2,14 +2,14 @@
 
 ## Statut
 
-Contrat technique de LIFE07, format indépendant de la version applicative et du schéma Room. Le lot reste ouvert jusqu’à la recette de Stefan. Le format est actuellement `1.0`, l’application de référence `0.6.0` et le schéma Room `8`.
+Contrat technique de LIFE07, format indépendant de la version applicative et du schéma Room. LIFE07 a été validé par Stefan le 12 décembre 2026. Le format est `1.0`. À la validation LIFE07, l’application était en `0.6.0`; après LIFE06, la version applicative est `0.7.0` et le schéma Room reste `9` après la migration additive LIFE06.
 
 ## Archive
 
 Une archive est un ZIP standard non chiffré contenant :
 
 - `manifest.json` : origine, versions, type, date ISO-8601, inventaire de fichiers, empreintes SHA-256 et compteurs.
-- `data.json` : DTO de transfert pour familles, catégories, valeurs, récents, événements, règles de récurrence, exceptions, notes, images, bilans et configuration du bilan.
+- `data.json` : DTO de transfert pour familles, catégories, valeurs, récents, événements, règles de récurrence, exceptions, notes, images, bilans, configuration du bilan, localisations automatiques et météo consolidée.
 - `preferences.json` : snapshot typé des préférences portables.
 - `images/<nom-relatif>` : fichiers image personnels référencés par les notes.
 
@@ -38,6 +38,12 @@ L’exclusion applicative sérialise les sauvegardes manuelles, automatiques, re
 La sauvegarde automatique est planifiée avec WorkManager comme travail différable, recalculé après chaque tentative. L’heure souhaitée n’est pas une garantie d’exécution exacte. L’empreinte des fichiers et préférences exportés évite de répéter une sauvegarde si le contenu sauvegardé n’a pas changé. Après écriture et vérification réussies, la rétention ne supprime que les fichiers dont le nom suit la convention LifeStudio automatique **et** dont le manifeste valide indique `AUTOMATIC`. Les sauvegardes manuelles et les fichiers étrangers sont ignorés.
 
 Les URI et capacités SAF varient selon le fournisseur et le téléphone. Aucune compatibilité automatique avec Google Drive ou exécution exacte sous Doze n’est garantie ; aucun connecteur distant spécifique n’est fourni. Android peut aussi limiter les notifications d’échec lorsque la permission de notification est refusée.
+
+## Extension LIFE06 — format 1.0
+
+LIFE06 ajoute à `data.json` deux listes optionnelles, `automaticLocations` et `consolidatedWeather`, avec `[]` comme valeur par défaut. Les anciennes archives 1.0 qui ne contiennent pas ces propriétés restent lisibles par la version actuelle. La météo non consolidée (prévisions et caches) et les résultats astronomiques recalculables sont exclus. L’historique quotidien du temps d’écran est déjà représenté par les événements avec leur source automatique. Les réglages automatiques sont transportés dans `preferences.json`; les autorisations d’utilisation Android ne le sont pas.
+
+Le format reste en version 1.0 : les nouveaux champs sont facultatifs et l’import des anciens payloads est couvert par un test. Le lecteur de la version actuelle ne garantit pas la lecture par une ancienne version de l’application qui rejetterait les propriétés JSON inconnues. Le schéma Room 9 est indépendant de la version du format d’archive.
 
 ## Modèles et code
 

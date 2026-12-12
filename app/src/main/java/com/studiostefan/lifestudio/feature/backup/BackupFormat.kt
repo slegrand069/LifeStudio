@@ -29,7 +29,9 @@ import kotlinx.serialization.Serializable
     val recentCategories: List<RecentData>, val events: List<EventData>,
     val recurrenceRules: List<RecurrenceData>, val occurrenceExceptions: List<ExceptionData>,
     val dailyNotes: List<NoteData>, val noteImages: List<ImageData>,
-    val dailyReviews: List<ReviewData>, val reviewConfiguration: List<ReviewConfigData>
+    val dailyReviews: List<ReviewData>, val reviewConfiguration: List<ReviewConfigData>,
+    val automaticLocations: List<AutomaticLocationData> = emptyList(),
+    val consolidatedWeather: List<WeatherData> = emptyList()
 ) {
     fun counts() = BackupCounts(events.size, recurrenceRules.size, categories.size, dailyReviews.size, dailyNotes.size, noteImages.size)
     fun toRoom() = RoomBackupSnapshot(
@@ -43,7 +45,9 @@ import kotlinx.serialization.Serializable
         dailyNotes.map { DailyNoteEntity(it.date,it.markdown,it.createdAt,it.updatedAt) },
         noteImages.map { NoteImageEntity(it.id,it.relativePath,it.mimeType,it.width,it.height,it.byteSize,it.importedAt,true) },
         dailyReviews.map { DailyReviewEntity(it.date,it.createdAt,it.updatedAt) },
-        reviewConfiguration.map { DailyReviewConfigEntity(it.id,it.categoryId,it.section,it.order,it.enabled) }
+        reviewConfiguration.map { DailyReviewConfigEntity(it.id,it.categoryId,it.section,it.order,it.enabled) },
+        automaticLocations.map { AutomaticLocationEntity(it.id,it.name,it.region,it.country,it.latitude,it.longitude,it.timezone,it.effectiveFromDate,it.createdAt) },
+        consolidatedWeather.map { DailyWeatherEntity(it.date,it.locationId,it.weatherCode,it.temperatureMin,it.temperatureMax,it.windDirection,it.windSpeedMax,it.windGustsMax,it.precipitationSum,it.precipitationProbabilityMax,it.uvIndexMax,it.sunshineSeconds,true,true,it.fetchedAt) }
     )
     companion object {
         fun fromRoom(s: RoomBackupSnapshot) = BackupData(
@@ -57,7 +61,9 @@ import kotlinx.serialization.Serializable
             s.notes.map { NoteData(it.date,it.markdown,it.createdAt,it.updatedAt) },
             s.images.filter { it.isCommitted }.map { ImageData(it.id,it.relativePath,it.mimeType,it.width,it.height,it.byteSize,it.importedAt) },
             s.reviews.map { ReviewData(it.date,it.createdAt,it.updatedAt) },
-            s.reviewConfiguration.map { ReviewConfigData(it.id,it.categoryId,it.section,it.sortOrder,it.enabled) }
+            s.reviewConfiguration.map { ReviewConfigData(it.id,it.categoryId,it.section,it.sortOrder,it.enabled) },
+            s.automaticLocations.map { AutomaticLocationData(it.id,it.name,it.region,it.country,it.latitude,it.longitude,it.timezone,it.effectiveFromDate,it.createdAt) },
+            s.consolidatedWeather.map { WeatherData(it.date,it.locationId,it.weatherCode,it.temperatureMin,it.temperatureMax,it.windDirection,it.windSpeedMax,it.windGustsMax,it.precipitationSum,it.precipitationProbabilityMax,it.uvIndexMax,it.sunshineSeconds,it.fetchedAt) }
         )
     }
 }
@@ -76,10 +82,13 @@ import kotlinx.serialization.Serializable
 @Serializable data class ImageData(val id:String,val relativePath:String,val mimeType:String,val width:Int,val height:Int,val byteSize:Long,val importedAt:String)
 @Serializable data class ReviewData(val date:String,val createdAt:String,val updatedAt:String)
 @Serializable data class ReviewConfigData(val id:String,val categoryId:String,val section:String,val order:Int,val enabled:Boolean)
+@Serializable data class AutomaticLocationData(val id:String,val name:String,val region:String?=null,val country:String?=null,val latitude:Double,val longitude:Double,val timezone:String,val effectiveFromDate:String,val createdAt:String)
+@Serializable data class WeatherData(val date:String,val locationId:String,val weatherCode:Int?=null,val temperatureMin:Double?=null,val temperatureMax:Double?=null,val windDirection:Double?=null,val windSpeedMax:Double?=null,val windGustsMax:Double?=null,val precipitationSum:Double?=null,val precipitationProbabilityMax:Double?=null,val uvIndexMax:Double?=null,val sunshineSeconds:Double?=null,val fetchedAt:String)
 
 data class RoomBackupSnapshot(
     val families:List<CategoryFamilyEntity>, val categories:List<CategoryEntity>, val values:List<CategoryValueEntity>,
     val recents:List<CategoryRecentEntity>, val events:List<EventEntity>, val rules:List<RecurrenceRuleEntity>,
     val exceptions:List<OccurrenceExceptionEntity>, val notes:List<DailyNoteEntity>, val images:List<NoteImageEntity>,
-    val reviews:List<DailyReviewEntity>, val reviewConfiguration:List<DailyReviewConfigEntity>
+    val reviews:List<DailyReviewEntity>, val reviewConfiguration:List<DailyReviewConfigEntity>,
+    val automaticLocations:List<AutomaticLocationEntity> = emptyList(), val consolidatedWeather:List<DailyWeatherEntity> = emptyList()
 )

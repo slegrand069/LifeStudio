@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import com.studiostefan.lifestudio.feature.automatic.AutomaticDataRepository.Companion.SCREEN_TIME_SOURCE
+import com.studiostefan.lifestudio.core.data.AutomaticLocationEntity
+import java.util.concurrent.ConcurrentHashMap
 
  data class EventDraft(
     val editingId:String?=null,val originalCreatedAt:String?=null,val occurrenceSeriesId:String?=null,val occurrenceOrdinal:Long?=null,
@@ -23,14 +26,37 @@ import kotlinx.coroutines.Dispatchers
     val recurrenceFrequency:String?=null,val recurrenceInterval:Int=1,val recurrenceUntilDate:String?=null,val monthlyPriority:String?=null,val locationText:String=""
  )
  data class QuickCategoryDraft(val name:String="",val familyId:String="",val isOpen:Boolean=false,val monthlyPriority:String="NORMAL")
-class CalendarViewModel(private val personal:CalendarRepository,private val demo:CalendarRepository,private val settings:SettingsStore,private val demoSeed:DemoRepository):ViewModel(){
+class CalendarViewModel(private val personal:CalendarRepository,private val demo:CalendarRepository,private val settings:SettingsStore,private val demoSeed:DemoRepository,private val automaticData:com.studiostefan.lifestudio.feature.automatic.AutomaticDataRepository?=null):ViewModel(){
+ private val weatherLoads=ConcurrentHashMap.newKeySet<String>()
  val date=MutableStateFlow(LocalDate.now())
  val tab=MutableStateFlow(CalendarTab.DAY)
+ private val tabChosenByUser=MutableStateFlow(false)
  val preferences=settings.preferences.stateIn(viewModelScope,SharingStarted.Eagerly,UserPreferences())
- init { viewModelScope.launch { preferences.collect { tab.value=it.lastTab } } }
+ init { viewModelScope.launch { val savedTab=settings.preferences.first().lastTab;if(!tabChosenByUser.value)tab.value=savedTab } }
  private val repo=preferences.map{if(it.demoMode)demo else personal}.distinctUntilChanged()
  private val active:CalendarRepository get()=if(preferences.value.demoMode)demo else personal
- val events=combine(date,tab,repo){d,t,r->Triple(d,t,r)}.flatMapLatest{(d,t,r)->when(t){CalendarTab.DAY->r.eventsOn(d);CalendarTab.WEEK->r.eventsBetween(d.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)),d.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY)));CalendarTab.MONTH->r.eventsBetween(d.withDayOfMonth(1).minusDays(7),d.withDayOfMonth(1).plusMonths(1).plusDays(7))}}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ private val projectedEvents=combine(date,tab,repo){d,t,r->Triple(d,t,r)}.flatMapLatest{(d,t,r)->when(t){CalendarTab.DAY->r.eventsOn(d);CalendarTab.WEEK->r.eventsBetween(d.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)),d.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY)));CalendarTab.MONTH->r.eventsBetween(d.withDayOfMonth(1).minusDays(7),d.withDayOfMonth(1).plusMonths(1).plusDays(7))}}
+ val automaticPreferences=settings.automaticData.stateIn(viewModelScope,SharingStarted.Eagerly,AutomaticDataPreferences())
+ val events=combine(projectedEvents,automaticPreferences,preferences){items,automatic,prefs->items.filter{it.source!=SCREEN_TIME_SOURCE||automatic.screenTimeEnabled&&!prefs.demoMode}}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+ val automaticLocations=automaticData?.locations()?.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())?:MutableStateFlow(emptyList())
+ val automaticLocation=combine(date,automaticLocations){target,items->items.filter{it.effectiveFromDate<=target.toString()}.maxByOrNull{it.effectiveFromDate}?:items.minByOrNull{it.effectiveFromDate}}
+    .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),null)
+ val automaticWeather=automaticLocation.flatMapLatest{loc->if(loc==null||automaticData==null)flowOf(null) else date.flatMapLatest{day->automaticData.weather(day,loc.id)}}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),null)
+  val latestAutomaticScreenTime=automaticData?.latestScreenTime()?.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),null)?:MutableStateFlow(null)
+ val automaticSearchResults=MutableStateFlow<List<com.studiostefan.lifestudio.feature.automatic.CityResult>>(emptyList())
+ val automaticSearchRunning=MutableStateFlow(false)
+ val automaticRefreshMessage=MutableStateFlow<String?>(null)
+ fun searchAutomaticCities(query:String){viewModelScope.launch{automaticSearchRunning.value=true;runCatching{withContext(Dispatchers.IO){com.studiostefan.lifestudio.feature.automatic.OpenMeteoClient.searchCities(query)}}.onSuccess{automaticSearchResults.value=it}.onFailure{automaticRefreshMessage.value="La recherche de ville est indisponible."};automaticSearchRunning.value=false}}
+  fun chooseAutomaticCity(city:com.studiostefan.lifestudio.feature.automatic.CityResult){viewModelScope.launch{runCatching{withContext(Dispatchers.IO){automaticData?.saveLocation(city);if(settings.automaticData.first().weatherEnabled)automaticData?.refreshWeather(true)}}.onFailure{automaticRefreshMessage.value=it.message ?: "La localisation n’a pas pu être enregistrée."};automaticSearchResults.value=emptyList()}}
+ fun setAutomaticData(value:AutomaticDataPreferences){viewModelScope.launch{settings.setAutomaticData(value)}}
+ fun loadAutomaticWeather(day:LocalDate,location:AutomaticLocationEntity){
+  if(!day.isBefore(LocalDate.now())||preferences.value.demoMode||!automaticPreferences.value.weatherEnabled)return
+  val key="${location.id}:$day"
+  if(!weatherLoads.add(key))return
+  viewModelScope.launch(Dispatchers.IO){try{automaticData?.getWeather(day)}finally{weatherLoads.remove(key)}}
+ }
+ fun refreshAutomaticData(context:android.content.Context,force:Boolean=true){viewModelScope.launch{automaticRefreshMessage.value="Actualisation en cours…";val errors=withContext(Dispatchers.IO){automaticData?.refresh(context.applicationContext,force).orEmpty()};automaticRefreshMessage.value=if(errors.isEmpty())"Actualisation terminée." else errors.joinToString(" · ")}}
+ fun onAppResumed(context:android.content.Context){if(preferences.value.demoMode)return;val p=automaticPreferences.value;if(!p.weatherEnabled&&!p.screenTimeEnabled)return;viewModelScope.launch{withContext(Dispatchers.IO){automaticData?.refresh(context.applicationContext,false)}}}
  val notes=repo.flatMapLatest{it.notes()}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
  suspend fun loadNote(date:LocalDate)=active.note(date)
  suspend fun saveNote(date:LocalDate,markdown:String,imageIds:List<String> = emptyList())=active.saveNote(date,markdown,imageIds)
@@ -136,7 +162,7 @@ class CalendarViewModel(private val personal:CalendarRepository,private val demo
  fun selectCategory(categoryId:String){val cat=categories.value.firstOrNull{it.id==categoryId && it.isEnabled}?:return;val first=values.value.firstOrNull{it.categoryId==categoryId && it.isEnabled}?:return;val old=draft.value;val prior=old.valueId?.let{id->values.value.firstOrNull{it.id==id}?.categoryId}?.let{id->categories.value.firstOrNull{it.id==id}?.name};val auto=!old.titleCustomized&&(old.title.isBlank()||old.title==prior);val sameCategory=old.valueId?.let{id->values.value.firstOrNull{it.id==id}?.categoryId}==categoryId
   draft.value=old.copy(valueId=first.id,title=if(auto)cat.name else old.title,titleCustomized=old.titleCustomized||!auto,measurementType=if(sameCategory)old.measurementType else null,numericValue=if(sameCategory)old.numericValue else "",numericUnit=if(sameCategory)old.numericUnit else "",durationHoursText=if(sameCategory)old.durationHoursText else "",durationMinutesText=if(sameCategory)old.durationMinutesText else "")}
  fun setTitle(value:String){updateDraft{it.copy(title=value,titleCustomized=true)}}
- fun chooseTab(value:CalendarTab){tab.value=value;viewModelScope.launch{settings.setTab(value)}}
+ fun chooseTab(value:CalendarTab){tabChosenByUser.value=true;tab.value=value;viewModelScope.launch{settings.setTab(value)}}
  fun goToday(){date.value=LocalDate.now()}
  fun shift(amount:Int){date.value=when(tab.value){CalendarTab.DAY->date.value.plusDays(amount.toLong());CalendarTab.WEEK->date.value.plusWeeks(amount.toLong());CalendarTab.MONTH->date.value.plusMonths(amount.toLong())}}
  fun selectDate(value:LocalDate){date.value=value}

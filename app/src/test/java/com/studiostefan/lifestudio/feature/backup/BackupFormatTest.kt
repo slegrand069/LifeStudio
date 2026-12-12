@@ -29,4 +29,12 @@ class BackupFormatTest {
         val manifest=BackupManifest("com.studiostefan.lifestudio","1.0","0.6.0",8,"2026-12-11T12:00:00Z","MANUAL",mapOf("data.json" to "a".repeat(64)),BackupCounts(0,0,0,0,0,0))
         assertEquals(manifest,json.decodeFromString<BackupManifest>(json.encodeToString(manifest)))
     }
+
+    @Test fun life07ArchivePayloadWithoutAutomaticFieldsRemainsCompatible() {
+        val older = """{"families":[],"categories":[],"categoryValues":[],"recentCategories":[],"events":[],"recurrenceRules":[],"occurrenceExceptions":[],"dailyNotes":[],"noteImages":[],"dailyReviews":[],"reviewConfiguration":[]}"""
+        val decoded=json.decodeFromString<BackupData>(older)
+        assertEquals(emptyList<AutomaticLocationData>(),decoded.automaticLocations)
+        assertEquals(emptyList<WeatherData>(),decoded.consolidatedWeather)
+        assertEquals(decoded,json.decodeFromString<BackupData>(json.encodeToString(decoded)))
+    }
 }

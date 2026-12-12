@@ -84,7 +84,7 @@ internal class BackupArchiveEngine(
                 val manifest = BackupManifest(
                     applicationId = BuildConfig.APPLICATION_ID,
                     appVersion = BuildConfig.VERSION_NAME.removeSuffix("-debug"),
-                    roomSchemaVersion = 8,
+                    roomSchemaVersion = 9,
                     createdAt = createdAt,
                     backupType = type,
                     files = files,
@@ -157,7 +157,7 @@ internal class BackupArchiveEngine(
             val prefsFile = actual["preferences.json"] ?: error("Préférences absentes.")
             val manifest = json.decodeFromString<BackupManifest>(manifestFile.readText())
             require(manifest.applicationId == BuildConfig.APPLICATION_ID) { "Cette archive ne provient pas de LifeStudio." }
-            require(manifest.formatVersion == "1.0" && manifest.roomSchemaVersion <= 8) { "Version de sauvegarde incompatible." }
+            require(manifest.formatVersion == "1.0" && manifest.roomSchemaVersion <= 9) { "Version de sauvegarde incompatible." }
             require(manifest.backupType in setOf("MANUAL", "AUTOMATIC", "SAFETY"))
             require(manifest.files.keys == actual.keys - "manifest.json") { "Archive incomplète ou contenant des fichiers non déclarés." }
             manifest.files.forEach { (path, hash) ->
@@ -206,6 +206,10 @@ internal class BackupArchiveEngine(
         require(data.dailyNotes.flatMap{imageReferences(it.markdown)}.all{it in imagePaths}) { "Référence d’image Markdown sans fichier associé." }
         require(data.events.all { runCatching { java.time.LocalDate.parse(it.startDate); java.time.LocalDate.parse(it.endDate) }.isSuccess && it.startDate<=it.endDate }) { "Dates d’événement incohérentes." }
         require(data.dailyNotes.all{runCatching{java.time.LocalDate.parse(it.date)}.isSuccess} && data.dailyReviews.all{runCatching{java.time.LocalDate.parse(it.date)}.isSuccess}) { "Date quotidienne invalide." }
+        val locations=data.automaticLocations.associateBy{it.id}
+        require(locations.size==data.automaticLocations.size&&data.automaticLocations.map{it.effectiveFromDate}.distinct().size==data.automaticLocations.size) { "Historique de localisation dupliqué." }
+        require(data.automaticLocations.all{it.latitude in -90.0..90.0&&it.longitude in -180.0..180.0&&runCatching{java.time.LocalDate.parse(it.effectiveFromDate);java.time.ZoneId.of(it.timezone)}.isSuccess}) { "Localisation automatique incohérente." }
+        require(data.consolidatedWeather.all{it.locationId in locations&&it.date<=java.time.LocalDate.now().toString()&&runCatching{java.time.LocalDate.parse(it.date)}.isSuccess}) { "Historique météo incohérent." }
     }
 
     private fun imageReferences(markdown:String):List<String> = Regex("!\\[[^]]*]\\(([^)]+)\\)").findAll(markdown).map{it.groupValues[1]}.filter{it.startsWith("images/")}.toList()

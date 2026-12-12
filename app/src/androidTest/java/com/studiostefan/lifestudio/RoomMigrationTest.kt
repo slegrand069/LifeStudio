@@ -35,7 +35,7 @@ class RoomMigrationTest {
         old.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8,AppDatabase.MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         val event = migrated.openHelper.readableDatabase.query("SELECT title,createdAt,updatedAt,numericValue,numericUnit,measurementType,durationMinutes FROM events WHERE id='event'")
@@ -79,6 +79,8 @@ class RoomMigrationTest {
         assertTrue(imageTable.moveToFirst())
         assertEquals(1, imageTable.getInt(0))
         imageTable.close()
+        val automaticTables=migrated.openHelper.readableDatabase.query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('automatic_locations','daily_weather')")
+        assertTrue(automaticTables.moveToFirst());assertEquals(2,automaticTables.getInt(0));automaticTables.close()
         migrated.close()
         context.deleteDatabase(name)
     }
