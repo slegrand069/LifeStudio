@@ -13,20 +13,30 @@ object CalendarEventRules {
             !(event.startTime != null && event.endTime == "00:00" && event.endDate > event.startDate && date.toString() == event.endDate)
 
     fun timeLabel(event: EventEntity, date: LocalDate): String? {
-        val dateLabel = when (date.toString()) {
-            event.startDate -> event.startTime?.let { if (event.endDate == event.startDate && event.endTime != null) it + " – " + event.endTime else it }
-            event.endDate -> event.endTime
+        val start = effectiveStartTime(event, date) ?: return null
+        val end = when {
+            date.toString() < event.endDate && event.endTime != null -> "00:00"
+            date.toString() == event.endDate -> event.endTime
             else -> null
         }
-        if (dateLabel != null || event.recurrence == null || date.toString() !in event.startDate..event.endDate) return dateLabel
+        return if (end == null) start else "$start – $end"
+    }
 
-        // A recurring occurrence remains one scheduled item across its whole date span.
-        // On intermediate days, retain its hours instead of comparing against the series anchor.
-        return event.startTime?.let { start -> event.endTime?.let { "$start – $it" } ?: start }
+    fun effectiveStartTime(event: EventEntity, date: LocalDate): String? {
+        val day = date.toString()
+        if (!includesDate(event, date)) return null
+        return event.startTime?.let { if (day == event.startDate) it else "00:00" }
     }
 
     fun forDay(date: LocalDate, events: List<EventEntity>, categories: List<CategoryEntity>, values: List<CategoryValueEntity>, families: List<com.studiostefan.lifestudio.core.data.CategoryFamilyEntity> = emptyList()): List<EventEntity> =
-        events.filter { includesDate(it, date) }.sortedWith(calendarOrder(categories, values, families))
+        events.filter { includesDate(it, date) }.sortedWith(
+            compareBy<EventEntity> { it.startTime != null }
+                .thenBy { if (it.startTime == null) familyDisplayOrder(it, categories, values, families) else 0 }
+                .thenBy { effectiveStartTime(it, date).orEmpty() }
+                .thenBy { categoryPriority(it, categories, values) }
+                .thenBy { it.title.lowercase() }
+                .thenBy { it.id }
+        )
 
     fun forWeekDay(date: LocalDate, events: List<EventEntity>, categories: List<CategoryEntity>, values: List<CategoryValueEntity>, families: List<com.studiostefan.lifestudio.core.data.CategoryFamilyEntity> = emptyList()): List<EventEntity> =
         events.filter { includesDate(it, date) && isVisible(it, categories, values, weekly = true) }

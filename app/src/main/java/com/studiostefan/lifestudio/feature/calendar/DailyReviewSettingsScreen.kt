@@ -39,6 +39,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studiostefan.lifestudio.core.data.*
+import com.studiostefan.lifestudio.domain.catalog.frenchLabelComparator
 import kotlinx.coroutines.launch
 
 private enum class ReviewSettingsTab { QUESTIONS, ACTIVITIES, REMINDER }
@@ -133,12 +134,12 @@ fun DailyReviewSettingsScreen(vm: CalendarViewModel, onBack: () -> Unit) {
     val matches = categories.filter { category ->
         val haystack = java.text.Normalizer.normalize("${category.name} ${familyNames[category.familyId].orEmpty()}", java.text.Normalizer.Form.NFD).replace("\\p{M}+".toRegex(), "").lowercase()
         normalized.isBlank() || haystack.contains(normalized)
-    }.sortedWith(compareBy<CategoryEntity>({ familyNames[it.familyId].orEmpty() }, { it.priority }, { it.name }))
+    }.sortedWith(compareBy(frenchLabelComparator()) { it.name })
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (section == "QUESTION") "Ajouter une question" else "Ajouter des activités") }, text = {
         Column(Modifier.heightIn(max = 520.dp)) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Rechercher une catégorie") }, singleLine = true)
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                matches.take(100).forEach { category ->
+                matches.forEach { category ->
                     val emoji = values.firstOrNull { it.categoryId == category.id }?.emoji.orEmpty()
                     Row(Modifier.fillMaxWidth().clickable { onChoose(category.id) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(emoji, Modifier.width(32.dp), fontSize = 20.sp)

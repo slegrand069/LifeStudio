@@ -56,8 +56,9 @@ class RecurringEventProjectorTest {
         assertEquals("11:30", changed.startTime)
         assertEquals("10:00", changed.endTime)
         assertEquals("Salle 2", changed.locationText)
-        assertEquals("09:15", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(base, LocalDate.parse(base.startDate)))
-        assertEquals("09:15 – 10:00", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(base, LocalDate.parse(base.startDate).plusDays(1)))
+        assertEquals("09:15 – 00:00", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(base, LocalDate.parse(base.startDate)))
+        assertEquals("00:00 – 00:00", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(base, LocalDate.parse(base.startDate).plusDays(1)))
+        assertEquals("00:00 – 10:00", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(base, LocalDate.parse(base.endDate)))
         assertEquals("09:15 – 10:00", com.studiostefan.lifestudio.domain.calendar.CalendarEventRules.timeLabel(timed.copy(startDate = base.startDate, endDate = base.startDate), LocalDate.parse(base.startDate)))
     }
     @Test fun startDateOverridePreservesMultidayDuration() {

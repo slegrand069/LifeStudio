@@ -130,3 +130,15 @@ Les choix techniques, les écarts et les captures sont consignés dans `LifeStud
 **Audit des sauvegardes LIFE07 :** les sources, propriétés JSON et mécanismes de restauration des localisations, de la météo consolidée, des événements de temps d’écran et des préférences automatiques sont consignés dans `LifeStudio_LIFE06_Decisions_Techniques.md`. L’analyse du code et les tests JVM de compatibilité des anciens payloads sont concluants. Le test instrumenté d’archive aller-retour enrichi avec des données LIFE06 a été ajouté et compilé, mais n’a pas été exécuté par Codex : ADB ne permettait pas de vérifier une cible émulateur isolée. Aucune archive de test réelle n’a donc été produite par cette exécution ; ce résultat est documenté sans être présenté comme un test réussi. Stefan a validé le lot.
 
 Les choix techniques détaillés, les hypothèses, les limites d’API et les écarts sont consignés dans `LifeStudio_LIFE06_Decisions_Techniques.md`.
+
+## LIFE08A — Améliorations ergonomiques
+
+**État : préparé pour arbitrage de Stefan et Gepetto.** ANO-0016, ANO-0017 et ANO-0022 ont été corrigées. EVO-0006 et EVO-0007 utilisent une collation française commune. L’audit préparatoire EVO-0005 est disponible dans [le tableau](LifeStudio_LIFE08A_EVO0005_Tableau.md). Les causes, vérifications et réserves figurent dans [le rapport](LifeStudio_LIFE08A_Rapport.md).
+
+88 tests JVM réussis et APK debug compilé. Aucun changement de schéma ni du référentiel. La validation de LIFE08A reste à effectuer par Stefan. LIFE08B, LIFE05 et EVO-0008 restent hors périmètre. LIFE08 demeure ouvert.
+
+## LIFE08B — Affichage quotidien des valeurs
+
+**État : implémentation préparée pour recette de Stefan.** Stefan a validé sur Xiaomi ANO-0016, ANO-0017, ANO-0022, EVO-0006 et EVO-0007. Les arbitrages EVO-0005 sont validés par Stefan et Gepetto. Le formateur générique applique R01 à R07 uniquement en vue Jour. Voir [le rapport](LifeStudio_LIFE08B_Rapport.md).
+
+92 tests JVM et 5 tests instrumentés ciblés réussis sur l’AVD isolé. APK debug compilé et captures claires et sombres disponibles dans `docs/captures/LIFE08B/`. Recette finale validée par Stefan le 17 décembre 2026. **LIFE08 est clôturé.** LIFE05 et EVO-0008 restent hors périmètre.

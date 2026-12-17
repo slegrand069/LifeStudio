@@ -31,6 +31,29 @@ class DailyReviewRepositoryTest {
 
     @After fun tearDown() { db.close() }
 
+    @Test fun durationAndNumericReviewMeasurementsKeepSeparateStorage() = runBlocking {
+        val dao = db.calendarDao()
+        dao.insertCategory(CategoryEntity("duration", "family", "PPC", 1, measureType = "DURATION", measureUnit = "min"))
+        dao.insertValue(CategoryValueEntity("duration-value", "duration", "◉", "PPC", 0))
+        dao.insertDailyReviewConfig(DailyReviewConfigEntity("duration-config", "duration", "ACTIVITY", 0))
+        dao.insertCategory(CategoryEntity("weight", "family", "Pesée", 2, measureType = "DECIMAL", measureUnit = "kg"))
+        dao.insertValue(CategoryValueEntity("weight-value", "weight", "◉", "Pesée", 0))
+        dao.insertDailyReviewConfig(DailyReviewConfigEntity("weight-config", "weight", "ACTIVITY", 1))
+        val date = LocalDate.of(2026, 12, 17)
+        val answers = mapOf("duration" to DailyReviewAnswerDraft(isSelected = true, durationMinutes = 300),
+            "weight" to DailyReviewAnswerDraft(isSelected = true, numericValue = "85.2"))
+        repository.saveDailyReview(date, answers)
+        repository.saveDailyReview(date, answers)
+        val events = repository.reviewEvents(date).associateBy { it.reviewItemId }
+        assertEquals(300, events.getValue("duration").durationMinutes)
+        assertNull(events.getValue("duration").numericUnit)
+        assertNull(events.getValue("duration").numericValue)
+        assertEquals("85.2", events.getValue("weight").numericValue)
+        assertEquals("kg", events.getValue("weight").numericUnit)
+        assertTrue(runCatching { repository.saveDailyReview(date, answers + ("duration" to DailyReviewAnswerDraft(isSelected = true, numericValue = "5"))) }.isFailure)
+        assertEquals(300, repository.reviewEvents(date).first { it.reviewItemId == "duration" }.durationMinutes)
+    }
+
     @Test fun updatesOnlyOwnedResponsesAndRetainsManualEventsAcrossRepeatedSaves() = runBlocking {
         val date = LocalDate.of(2026, 12, 9)
         repository.saveDailyReview(date, mapOf("mood" to DailyReviewAnswerDraft("mood-low", true)))

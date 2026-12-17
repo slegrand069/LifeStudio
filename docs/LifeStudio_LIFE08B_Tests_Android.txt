@@ -1,0 +1,8 @@
+
+com.studiostefan.lifestudio.Life08BDailyValuesTest:.
+com.studiostefan.lifestudio.Life08AFabTest:.
+com.studiostefan.lifestudio.DailyReviewRepositoryTest:...
+
+Time: 15.598
+
+OK (5 tests)

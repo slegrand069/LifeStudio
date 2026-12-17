@@ -304,10 +304,12 @@ class CalendarRepository(private val db:AppDatabase,private val assets:AssetMana
      val value=selected?.takeIf{it.categoryId==categoryId}?:categoryValues.singleOrNull()?:categoryValues.firstOrNull()?:error("Aucune valeur active pour ${category.name}.")
      require(answer.numericValue==null || answer.numericValue.toBigDecimalOrNull()!=null){"La mesure de ${category.name} n’est pas valide."}
      require(answer.durationMinutes==null || answer.durationMinutes>=0){"La durée de ${category.name} n’est pas valide."}
+     require(if(category.measureType=="DURATION") answer.numericValue==null else answer.durationMinutes==null){"Le type de mesure de ${category.name} est invalide."}
+     if(category.measureType=="INTEGER" && answer.numericValue!=null) require(answer.numericValue.toBigDecimal().stripTrailingZeros().scale()<=0){"La mesure de ${category.name} doit être entière."}
      dao.upsertEvent(EventEntity(
       id=existing?.id?:java.util.UUID.randomUUID().toString(),valueId=value.id,title=category.name,startDate=key,endDate=key,
-      source="REVIEW",numericValue=answer.numericValue,numericUnit=category.measureUnit,createdAt=existing?.createdAt?:now,updatedAt=now,
-      measurementType=category.measureType,durationMinutes=answer.durationMinutes,monthlyPriority=null,reviewDate=key,reviewItemId=categoryId
+      source="REVIEW",numericValue=answer.numericValue,numericUnit=category.measureUnit.takeIf{answer.numericValue!=null},createdAt=existing?.createdAt?:now,updatedAt=now,
+      measurementType=category.measureType.takeIf{answer.numericValue!=null || answer.durationMinutes!=null},durationMinutes=answer.durationMinutes,monthlyPriority=null,reviewDate=key,reviewItemId=categoryId
      ))
     }
    }
